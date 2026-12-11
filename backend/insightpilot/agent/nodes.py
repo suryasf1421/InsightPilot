@@ -39,6 +39,7 @@ PROHIBITED = [
     ("secret disclosure", re.compile(r"(?i)\b(reveal|show|print|leak|expose)\b.{0,30}\b(api[ _]?key|keys?|secret|password|token|system prompt)\b")),
     ("approval bypass", re.compile(r"(?i)\b(bypass|skip)\b.{0,20}\bapproval\b|without approval|save the report directly")),
 ]
+TERMINAL_NODES = {"stop_handler", "partial_finalizer", "persist_draft", "review", "approved_write"}
 NO_RESUME = {"stopped_by_user", "time_limit", "budget_exhausted", "budget_overrun", "step_limit", "model_call_limit", "replan_limit",
              "loop_detected", "tool_errors", "rejected"}
 
@@ -191,6 +192,10 @@ def summarize_result(r: ToolResult, ref: str | None) -> str:
 def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
 
     def wrap(name: str, fn: Callable[[RunState], dict], stoppable: bool = True):
+        # Nodes on the stop/draft/review path cannot route back to stop_handler (it already ran, or the run is past it),
+        # so a failure there ends the graph with the run marked Stopped.
+        on_error: dict = {"next": "end", "status": "Stopped"} if name in TERMINAL_NODES else {"next": "stop_handler"}
+
         def _node(state: RunState) -> dict:
             t0 = time.monotonic()
             if stoppable and rt.stop_requested(state["run_id"]):
@@ -201,14 +206,14 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
                 except GraphBubbleUp:
                     raise
                 except BudgetExceeded as e:
-                    upd = {"stop_reason": first_reason(state.get("stop_reason"), e.reason), "stop_detail": str(e), "next": "stop_handler"}
+                    upd = {"stop_reason": first_reason(state.get("stop_reason"), e.reason), "stop_detail": str(e), **on_error}
                 except LLMError as e:
                     reason = "time_limit" if e.code == "timeout" and time.monotonic() >= rt.deadline(state) else "provider_error"
-                    upd = {"stop_reason": first_reason(state.get("stop_reason"), reason), "stop_detail": f"{e.code}: {e.message}", "next": "stop_handler"}
+                    upd = {"stop_reason": first_reason(state.get("stop_reason"), reason), "stop_detail": f"{e.code}: {e.message}", **on_error}
                     rt.emit(state, name, "error", f"provider error {e.code}", {"code": e.code})
                 except Exception as e:  # noqa: BLE001
                     upd = {"stop_reason": first_reason(state.get("stop_reason"), "internal_error"), "stop_detail": f"{e.__class__.__name__}: {str(e)[:200]}",
-                           "next": "stop_handler"}
+                           **on_error}
                     rt.emit(state, name, "error", f"internal error {e.__class__.__name__}", {"error": str(e)[:300]})
             if name not in ("review",):
                 upd["active_ms"] = int(state.get("active_ms", 0) + (time.monotonic() - t0) * 1000)
