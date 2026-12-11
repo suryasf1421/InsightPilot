@@ -145,15 +145,17 @@ def gemini_json_schema(model: type[BaseModel]) -> dict[str, Any]:
     raw = model.model_json_schema()
     defs = raw.pop("$defs", {})
 
-    def walk(n: Any) -> Any:
+    def walk(n: Any, field_map: bool = False) -> Any:
         if isinstance(n, dict):
             if "$ref" in n:
                 return walk(defs[n["$ref"].split("/")[-1]])
             out = {}
             for k, v in n.items():
-                if k in ("title", "additionalProperties", "default", "examples"):
+                # keys of a "properties" map are field names, not schema keywords: a field called "title"
+                # (FinalOut.title) must survive, or Gemini rejects the schema as requiring an unspecified property
+                if not field_map and k in ("title", "additionalProperties", "default", "examples"):
                     continue
-                out[k] = walk(v)
+                out[k] = walk(v, field_map=(k == "properties" and not field_map))
             if "anyOf" in out:  # Optional[str] -> nullable string
                 variants = [v for v in out["anyOf"] if v.get("type") != "null"]
                 if len(variants) == 1 and len(out["anyOf"]) == 2:
