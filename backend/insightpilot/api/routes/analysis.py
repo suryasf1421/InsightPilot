@@ -30,8 +30,8 @@ async def upload_dataset(request: Request, files: list[UploadFile] = File(...), 
     sig = {"files": [(n, hashlib.sha256(b).hexdigest()) for n, b in data]}
 
     def run():
-        ds = ctx.datasets.upload(data)
-        return {**ds, "validation_summary": ds["validation"]}
+        res = ctx.datasets.upload(data)  # one dataset per CSV / Excel file
+        return {"items": [{**ds, "validation_summary": ds["validation"]} for ds in res["items"]]}
 
     return await run_in_threadpool(lambda: idempotent(ctx.db, request_id, "upload_dataset", sig, run, status=201))
 
@@ -41,8 +41,12 @@ def start_run(body: RunReq, request: Request):
     ctx = C(request)
     if ctx.eval_lock.locked():
         raise ApiError("RUN_BUSY", "an evaluation job is running; wait for it to finish", 409, True)
-    return idempotent(ctx.db, str(body.request_id), "run", body.model_dump(exclude={"request_id"}),
-                      lambda: ctx.worker.start(body.objective, body.dataset_id, body.token_budget, body.max_steps, str(body.request_id)), status=202)
+
+    def run():
+        ds = ctx.datasets.combine(body.selected())  # several ticked datasets -> one merged read-only snapshot
+        return ctx.worker.start(body.objective, ds["dataset_id"], body.token_budget, body.max_steps, str(body.request_id))
+
+    return idempotent(ctx.db, str(body.request_id), "run", body.model_dump(exclude={"request_id"}), run, status=202)
 
 
 @router.get("/runs")

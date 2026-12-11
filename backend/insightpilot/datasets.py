@@ -18,7 +18,8 @@ from .tools.sql import list_tables, open_readonly
 MAX_UPLOAD = 50 * 1024 * 1024
 MAX_TOTAL = 100 * 1024 * 1024
 MAX_ROWS = 500_000          # per CSV file / Excel sheet
-MAX_TABLES = 20             # per upload (Excel workbooks can hold many sheets)
+MAX_TABLES = 20             # per uploaded file (Excel workbooks can hold many sheets)
+MAX_COMBINE = 10            # datasets selectable together for one run
 SQLITE_HEADER = b"SQLite format 3\x00"
 ZIP_HEADER = b"PK\x03\x04"  # .xlsx is a zip container
 TABULAR = {".csv", ".xlsx"}
@@ -247,16 +248,86 @@ class DatasetService:
         return r
 
     def list(self, offset: int = 0, limit: int = 20) -> dict:
-        total = self.db.scalar("SELECT COUNT(*) FROM datasets")
-        ids = [r["dataset_id"] for r in self.db.all("SELECT dataset_id FROM datasets ORDER BY kind='bundled' DESC, created_at DESC, dataset_id DESC LIMIT ? OFFSET ?", (limit, offset))]
+        # 'combined' snapshots are built per run from several selected datasets; they are not offered for selection
+        total = self.db.scalar("SELECT COUNT(*) FROM datasets WHERE kind != 'combined'")
+        ids = [r["dataset_id"] for r in self.db.all("SELECT dataset_id FROM datasets WHERE kind != 'combined' "
+                                                    "ORDER BY kind='bundled' DESC, created_at DESC, dataset_id DESC LIMIT ? OFFSET ?", (limit, offset))]
         return {"items": [self.get(i) for i in ids], "total": total, "offset": offset, "limit": limit}
 
     def verify_hash(self, ds: dict) -> bool:
         p = self.path_for(ds)
         return p.exists() and sha256_file(p) == ds["sha256"]
 
+    # ---------------- selection for a run
+    def combine(self, dataset_ids: list[str]) -> dict:
+        """Resolve the datasets ticked for a run to ONE read-only snapshot the agent can query.
+
+        A single id is returned as is. Several ids are merged into a 'combined' snapshot holding every table of every
+        source (the original CREATE TABLE and its indexes are kept, so e.g. sales.db keeps its row_id primary key and
+        order indexes; a table whose name is already taken gets a _2 suffix). The same selection reuses its snapshot.
+        """
+        ids = list(dict.fromkeys(dataset_ids))
+        if not 1 <= len(ids) <= MAX_COMBINE:
+            raise DatasetError("VALIDATION_ERROR", f"select 1-{MAX_COMBINE} datasets")
+        sources = [self.get(i) for i in ids]
+        if len(sources) == 1:
+            return sources[0]
+        for ds in sources:
+            if not self.verify_hash(ds):
+                raise DatasetError("HASH_MISMATCH", f"{ds['display_name']}: snapshot is missing or changed", 409)
+        # deterministic order -> deterministic table names and a stable identity for reuse
+        sources.sort(key=lambda d: (d["kind"] != "bundled", d["display_name"].lower(), d["sha256"]))
+        key = dumps({d["dataset_id"]: d["sha256"] for d in sources})
+        prior = self.db.one("SELECT dataset_id FROM datasets WHERE kind='combined' AND source_hashes=?", (key,))
+        if prior:
+            ds = self.get(prior["dataset_id"])
+            if self.verify_hash(ds):
+                return ds
+        tmp = self.snap_dir / f"tmp_{new_id()}.db"
+        con = sqlite3.connect(f"file:{tmp.as_posix()}", uri=True)
+        tables, taken, taken_idx = [], set(), set()
+        try:
+            for ds in sources:
+                con.execute("ATTACH DATABASE ? AS src", (f"file:{self.path_for(ds).as_posix()}?mode=ro",))
+                objs = con.execute("SELECT type, name, tbl_name, sql FROM src.sqlite_master "
+                                   "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY rowid").fetchall()
+                renamed = set()
+                for typ, name, _, sql in objs:
+                    if typ != "table":
+                        continue
+                    new = _table_name(name, taken) if name.lower() in taken else name
+                    taken.add(new.lower())
+                    if new == name and sql.lstrip().upper().startswith("CREATE TABLE"):
+                        con.execute(sql)
+                    else:
+                        cols = con.execute(f"PRAGMA src.table_info({_qi(name)})").fetchall()
+                        con.execute(f"CREATE TABLE {_qi(new)} ({', '.join((_qi(c[1]) + ' ' + (c[2] or '')).strip() for c in cols)})")
+                        renamed.add(name)
+                    con.execute(f"INSERT INTO main.{_qi(new)} SELECT * FROM src.{_qi(name)}")
+                    tables.append({"dataset": ds["display_name"], "source_table": name, "table": new})
+                for typ, name, tbl, sql in objs:
+                    if typ == "index" and tbl not in renamed and name.lower() not in taken_idx:
+                        con.execute(sql)
+                        taken_idx.add(name.lower())
+                con.commit()
+                con.execute("DETACH DATABASE src")
+            con.commit()
+        except Exception:
+            con.close()
+            tmp.unlink(missing_ok=True)
+            raise
+        con.close()
+        names = " + ".join(d["display_name"] for d in sources)
+        display = names if len(names) <= 200 else names[:199] + "…"
+        hashes = {d["dataset_id"]: d["sha256"] for d in sources}
+        ds = self._register(display, "combined", tmp, hashes, {"ok": True, "sources": [d["dataset_id"] for d in sources], "tables": tables})
+        if ds["source_hashes"] != hashes:  # same bytes already registered under this name for another selection
+            self.db.execute("UPDATE datasets SET source_hashes=? WHERE dataset_id=?", (key, ds["dataset_id"]))
+        return ds
+
     # ---------------- uploads
     def upload(self, files: list[tuple[str, bytes]]) -> dict:
+        """Register uploaded files. Each CSV / Excel file becomes its own dataset; returns {"items": [datasets]}."""
         if not files:
             raise DatasetError("VALIDATION_ERROR", "no files")
         total = sum(len(b) for _, b in files)
@@ -266,9 +337,9 @@ class DatasetService:
         if exts <= {".db", ".sqlite", ".sqlite3"}:
             if len(files) != 1:
                 raise DatasetError("VALIDATION_ERROR", "upload exactly one SQLite file")
-            return self._upload_sqlite(*files[0])
+            return {"items": [self._upload_sqlite(*files[0])]}
         if exts <= TABULAR:
-            return self._upload_tabular(files)
+            return {"items": self._upload_tabular(files)}
         if ".xls" in exts:
             raise DatasetError("UNSUPPORTED_FORMAT", "legacy .xls workbooks are not supported; save as .xlsx or CSV", 415)
         raise DatasetError("UNSUPPORTED_FORMAT", "upload one SQLite file or 1-10 CSV / Excel (.xlsx) files", 415)
@@ -299,61 +370,83 @@ class DatasetService:
             tmp.unlink(missing_ok=True)
             raise
 
-    def _upload_tabular(self, files: list[tuple[str, bytes]]) -> dict:
-        """CSV and/or .xlsx files -> one SQLite snapshot (one table per CSV file or Excel sheet), named after the files."""
+    def _upload_tabular(self, files: list[tuple[str, bytes]]) -> list[dict]:
+        """CSV and/or .xlsx files -> one dataset per file (one table per CSV file or Excel sheet), named after the file.
+
+        Every file is parsed and validated before any is registered, so one bad file rejects the whole upload instead of
+        leaving half of it behind."""
         if not 1 <= len(files) <= 10:
             raise DatasetError("VALIDATION_ERROR", "upload 1-10 CSV / Excel files")
         if sum(len(b) for _, b in files) > MAX_UPLOAD:
             raise DatasetError("PAYLOAD_TOO_LARGE", "CSV / Excel upload exceeds 50 MB combined", 413)
+        built: list[tuple[str, bytes, Path, dict]] = []
+        try:
+            for name, data in files:
+                tmp, report = self._build_tabular(name, data)
+                built.append((name, data, tmp, report))
+        except Exception:
+            for *_, tmp, _ in built:
+                tmp.unlink(missing_ok=True)
+            raise
+        out = []
+        for i, (name, data, tmp, report) in enumerate(built):
+            try:
+                kind = "xlsx_upload" if Path(name).suffix.lower() == ".xlsx" else "csv_upload"
+                display = Path(name).name if len(Path(name).name) <= 120 else Path(name).name[:119] + "…"
+                out.append(self._register(display, kind, tmp, {Path(name).name: sha256_bytes(data)}, report, describe=True))
+            except Exception:
+                for _, _, rest, _ in built[i:]:
+                    rest.unlink(missing_ok=True)
+                raise
+        return out
+
+    def _build_tabular(self, name: str, data: bytes) -> tuple[Path, dict]:
+        """Parse one CSV / .xlsx file into a temporary SQLite snapshot; returns (tmp path, validation report)."""
         tmp = self.snap_dir / f"tmp_{new_id()}.db"
         con = sqlite3.connect(tmp)
         taken: set[str] = set()
         report = {"ok": True, "tables": [], "invalid_rows": 0}
         try:
-            for name, data in files:
-                sheets = _xlsx_sheets(name, data) if Path(name).suffix.lower() == ".xlsx" else _csv_sheets(name, data)
-                for base, rows in sheets:
-                    if len(taken) >= MAX_TABLES:
-                        raise DatasetError("VALIDATION_ERROR", f"at most {MAX_TABLES} tables (files + sheets) per upload")
-                    label = name if base == Path(name).stem else f"{name} / {base[len(Path(name).stem) + 1:]}"
-                    if not rows or not rows[0]:
-                        raise DatasetError("VALIDATION_ERROR", f"{label}: header row required")
-                    if len(rows) - 1 > MAX_ROWS:
-                        raise DatasetError("PAYLOAD_TOO_LARGE", f"{label}: more than {MAX_ROWS:,} rows", 413)
-                    header = [h.strip() for h in rows[0]]
-                    if any(not h for h in header):
-                        raise DatasetError("VALIDATION_ERROR", f"{label}: empty column header")
-                    if len({h.lower() for h in header}) != len(header):
-                        raise DatasetError("VALIDATION_ERROR", f"{label}: duplicate column headers")
-                    body, invalid = [], 0
-                    for r in rows[1:]:
-                        if not r:
-                            continue
-                        if len(r) != len(header):
-                            invalid += 1
-                            continue
-                        body.append(r)
-                    types = [_infer([r[i] for r in body]) for i in range(len(header))]
-                    t = _table_name(base, taken)
-                    taken.add(t)
-                    cols = ", ".join(f"{_qi(h)} {ty}" for h, ty in zip(header, types))
-                    con.execute(f"CREATE TABLE {_qi(t)} ({cols})")
+            sheets = _xlsx_sheets(name, data) if Path(name).suffix.lower() == ".xlsx" else _csv_sheets(name, data)
+            for base, rows in sheets:
+                if len(taken) >= MAX_TABLES:
+                    raise DatasetError("VALIDATION_ERROR", f"{name}: at most {MAX_TABLES} sheets per file")
+                label = name if base == Path(name).stem else f"{name} / {base[len(Path(name).stem) + 1:]}"
+                if not rows or not rows[0]:
+                    raise DatasetError("VALIDATION_ERROR", f"{label}: header row required")
+                if len(rows) - 1 > MAX_ROWS:
+                    raise DatasetError("PAYLOAD_TOO_LARGE", f"{label}: more than {MAX_ROWS:,} rows", 413)
+                header = [h.strip() for h in rows[0]]
+                if any(not h for h in header):
+                    raise DatasetError("VALIDATION_ERROR", f"{label}: empty column header")
+                if len({h.lower() for h in header}) != len(header):
+                    raise DatasetError("VALIDATION_ERROR", f"{label}: duplicate column headers")
+                body, invalid = [], 0
+                for r in rows[1:]:
+                    if not r:
+                        continue
+                    if len(r) != len(header):
+                        invalid += 1
+                        continue
+                    body.append(r)
+                types = [_infer([r[i] for r in body]) for i in range(len(header))]
+                t = _table_name(base, taken)
+                taken.add(t)
+                cols = ", ".join(f"{_qi(h)} {ty}" for h, ty in zip(header, types))
+                con.execute(f"CREATE TABLE {_qi(t)} ({cols})")
 
-                    def conv(v: str, ty: str):
-                        if v == "":
-                            return None
-                        return int(v) if ty == "INTEGER" else float(v) if ty == "REAL" else v
+                def conv(v: str, ty: str):
+                    if v == "":
+                        return None
+                    return int(v) if ty == "INTEGER" else float(v) if ty == "REAL" else v
 
-                    con.executemany(f'INSERT INTO {_qi(t)} VALUES ({",".join("?" * len(header))})', [[conv(v, ty) for v, ty in zip(r, types)] for r in body])
-                    report["tables"].append({"file": label, "table": t, "rows": len(body), "invalid_rows": invalid, "columns": dict(zip(header, types))})
-                    report["invalid_rows"] += invalid
+                con.executemany(f'INSERT INTO {_qi(t)} VALUES ({",".join("?" * len(header))})', [[conv(v, ty) for v, ty in zip(r, types)] for r in body])
+                report["tables"].append({"file": label, "table": t, "rows": len(body), "invalid_rows": invalid, "columns": dict(zip(header, types))})
+                report["invalid_rows"] += invalid
             con.commit()
         except Exception:
             con.close()
             tmp.unlink(missing_ok=True)
             raise
         con.close()
-        kind = "xlsx_upload" if all(Path(n).suffix.lower() == ".xlsx" for n, _ in files) else "csv_upload"
-        names = ", ".join(Path(n).name for n, _ in files)
-        display = names if len(names) <= 120 else names[:119] + "…"
-        return self._register(display, kind, tmp, {Path(n).name: sha256_bytes(b) for n, b in files}, report, describe=True)
+        return tmp, report
