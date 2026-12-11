@@ -161,8 +161,8 @@ def run_tool(ctx: ToolContext, tool: str, args: dict, call_id: str, ledger=None,
         raise
     except LLMError as e:
         return fail(f"provider_{e.code}", e.message, e.retryable)
-    except (ValueError, KeyError, TypeError) as e:
-        return fail("invalid_args", str(e))
+    except (ValueError, KeyError, TypeError, ArithmeticError) as e:
+        return fail("invalid_args", str(e) or e.__class__.__name__)
     size = len(json.dumps(payload, default=str))
     if size > MAX_EVIDENCE_BYTES:
         if "rows" in payload:
