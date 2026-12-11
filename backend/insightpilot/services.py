@@ -16,6 +16,7 @@ from .ingestion.registry import Registry
 from .llm.adapter import LLMError, LLMService
 from .observability.events import EventStore
 from .observability.langsmith import LangSmithTracer
+from .observability.redaction import register_secrets
 from .persistence.db import Database
 from .cache import Cache
 from .retrieval.answer import AskService
@@ -93,6 +94,7 @@ def build_context(settings: Settings | None = None, providers=None) -> AppContex
 
     s = settings or get_settings()
     hmac_key = s.hmac_key_bytes()  # fail closed
+    register_secrets([s.GEMINI_API_KEY, s.LANGSMITH_API_KEY, s.APPROVAL_HMAC_KEY])
     s.state_dir.mkdir(parents=True, exist_ok=True)
     s.reports_dir.mkdir(parents=True, exist_ok=True)
     db = Database(s.state_dir / "app.db")
