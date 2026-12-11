@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from ..agent.budget import BudgetExceeded
 from ..llm.adapter import LLMError
-from ..retrieval.search import SearchService
+from ..retrieval.search import IndexUnavailable, SearchService
 from .calc import calculate
 from .docs import retrieve_docs
 from .pandas_ops import MAX_INPUT_ROWS, apply_operations
@@ -161,6 +161,8 @@ def run_tool(ctx: ToolContext, tool: str, args: dict, call_id: str, ledger=None,
         raise
     except LLMError as e:
         return fail(f"provider_{e.code}", e.message, e.retryable)
+    except IndexUnavailable as e:
+        return fail("index_unavailable", str(e))
     except (ValueError, KeyError, TypeError, ArithmeticError) as e:
         return fail("invalid_args", str(e) or e.__class__.__name__)
     size = len(json.dumps(payload, default=str))

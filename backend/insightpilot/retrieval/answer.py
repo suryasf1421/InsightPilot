@@ -14,7 +14,7 @@ from ..observability.events import EventStore
 from ..observability.redaction import detect_injection
 from ..persistence.db import Database, dumps, new_id, utcnow
 from .citations import chunk_meta, citation_dto, norm_ws
-from .search import SearchService
+from .search import IndexUnavailable, SearchService
 
 ABSTAIN_TEXT = "I don’t have that in the knowledge base."
 NUM = re.compile(r"\d+(?:[.,]\d+)*%?")
@@ -196,7 +196,10 @@ class AskService:
             self._tl.ckey, self._tl.timings = ckey, timings
             emb_before = self.search.embeddings.stats.tokens + self.search.embeddings.stats.estimated_tokens
             te = time.monotonic()
-            hits, info = self.search.search(standalone, filters, k)
+            try:
+                hits, info = self.search.search(standalone, filters, k)
+            except IndexUnavailable as e:
+                raise AskError("INDEX_MISSING", f"{e}. Open Knowledge base and run Re-index changes.", 409) from e
             emb_ms = int((time.monotonic() - te) * 1000)
             timings["retrieval_ms"] = emb_ms
             if getattr(self.search.embeddings, "last_query_cached", False):
