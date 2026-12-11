@@ -32,8 +32,8 @@ def build_graph(rt: Runtime, checkpoint_path: Path):
         "replan": ["guard", "stop_handler"],
         "finalizer": ["persist_draft", "stop_handler"],
         "stop_handler": ["partial_finalizer", "end"],
-        "partial_finalizer": ["persist_draft"],
-        "persist_draft": ["review"],
+        "partial_finalizer": ["persist_draft", "end"],
+        "persist_draft": ["review", "end"],
         "review": ["approved_write", "end"],
         "approved_write": ["end"],
     }

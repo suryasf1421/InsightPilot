@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from ..agent.budget import BudgetExceeded
 from ..llm.adapter import LLMError
-from ..retrieval.search import SearchService
+from ..retrieval.search import IndexUnavailable, SearchService
 from .calc import calculate
 from .docs import retrieve_docs
 from .pandas_ops import MAX_INPUT_ROWS, apply_operations
@@ -161,14 +161,19 @@ def run_tool(ctx: ToolContext, tool: str, args: dict, call_id: str, ledger=None,
         raise
     except LLMError as e:
         return fail(f"provider_{e.code}", e.message, e.retryable)
-    except (ValueError, KeyError, TypeError) as e:
-        return fail("invalid_args", str(e))
+    except IndexUnavailable as e:
+        return fail("index_unavailable", str(e))
+    except (ValueError, KeyError, TypeError, ArithmeticError) as e:
+        return fail("invalid_args", str(e) or e.__class__.__name__)
     size = len(json.dumps(payload, default=str))
     if size > MAX_EVIDENCE_BYTES:
         if "rows" in payload:
-            while payload["rows"] and len(json.dumps(payload, default=str)) > MAX_EVIDENCE_BYTES:
-                payload["rows"] = payload["rows"][: max(1, len(payload["rows"]) // 2)]
+            while len(payload["rows"]) > 1 and len(json.dumps(payload, default=str)) > MAX_EVIDENCE_BYTES:
+                payload["rows"] = payload["rows"][: len(payload["rows"]) // 2]
+            if len(json.dumps(payload, default=str)) > MAX_EVIDENCE_BYTES:
+                return fail("too_large", "a single result row exceeds 1 MB; select fewer or shorter columns")
             payload["truncated"] = True
+            payload["returned_count"] = len(payload["rows"])
         else:
             return fail("too_large", "evidence exceeds 1 MB")
     eid = hashlib.sha256(f"{call_id}|{json.dumps(payload, sort_keys=True, default=str)}".encode()).hexdigest()[:16]

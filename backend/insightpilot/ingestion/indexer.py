@@ -163,9 +163,14 @@ class Indexer:
             t.execute("INSERT INTO meta(key,value) VALUES('index_status','ok') ON CONFLICT(key) DO UPDATE SET value=excluded.value")
             t.execute("INSERT INTO meta(key,value) VALUES('last_reindex',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                       (json.dumps({**{k: v for k, v in counts.items() if k != "errors"}, "error_count": len(counts["errors"]), "at": now, "job_id": jid}),))
-        # keep current and previous collections; chunk rows stay as historical snapshots
+        # keep current and previous collections, plus any generation still pinned by a run that can retrieve again
+        # (running, or interrupted and resumable); chunk rows stay as historical snapshots
+        pinned = {int(r["g"]) for r in self.db.all(
+            "SELECT DISTINCT index_generation AS g FROM runs WHERE index_generation IS NOT NULL "
+            "AND (status IN ('Running','Stopping') OR (status='Stopped' AND stop_reason='interrupted'))")}
         for g in range(1, new_gen - 1):
-            self.store.drop(g)
+            if g not in pinned:
+                self.store.drop(g)
         counts["chunks"] = len(ids)
         return counts
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class Req(BaseModel):
@@ -57,9 +57,22 @@ class ReindexReq(Req):
 
 class RunReq(Req):
     objective: str = Field(min_length=1, max_length=2000)
-    dataset_id: str = Field(min_length=1, max_length=64)
+    # one dataset, or several ticked datasets that the run analyses together (merged into one read-only snapshot)
+    dataset_id: str | None = Field(None, min_length=1, max_length=64)
+    dataset_ids: list[str] | None = Field(None, min_length=1, max_length=10)
     token_budget: int = Field(60000, ge=1, le=60000)
     max_steps: int = Field(15, ge=1, le=15)
+
+    @model_validator(mode="after")
+    def _one_selection(self) -> "RunReq":
+        if (self.dataset_id is None) == (self.dataset_ids is None):
+            raise ValueError("send exactly one of dataset_id or dataset_ids")
+        if self.dataset_ids is not None and any(not 1 <= len(i) <= 64 for i in self.dataset_ids):
+            raise ValueError("dataset_ids entries must be 1-64 characters")
+        return self
+
+    def selected(self) -> list[str]:
+        return list(dict.fromkeys(self.dataset_ids or [self.dataset_id]))  # type: ignore[list-item]
 
 
 class SimpleReq(Req):

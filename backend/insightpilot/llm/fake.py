@@ -408,6 +408,13 @@ def _check(ctx: dict) -> dict:
     return {"verdicts": out}
 
 
+def _describe(ctx: dict) -> str:
+    tables = ctx.get("tables", [])
+    parts = [f"{t['table']} ({t['row_count']:,} rows; columns {', '.join(c.split(' ')[0] for c in t['columns'][:6])}"
+             + (", …" if len(t["columns"]) > 6 else "") + ")" for t in tables[:4]]
+    return (f"Offline description of {ctx.get('name', 'the upload')}: {len(tables)} table(s): " + "; ".join(parts) + ".")[:600]
+
+
 class FakeProvider:
     name = "fake"
 
@@ -461,6 +468,8 @@ class FakeProvider:
                    "next": "continue" if ctx.get("remaining_steps") else "finalize"}
         elif op == "final":
             out = _final(classify(ctx.get("objective", "")), ctx.get("evidence", []))
+        elif op == "describe_dataset":
+            out = {"description": _describe(ctx)}
         else:
             raise LLMError("unscripted", f"unscripted operation {op}")
         text = json.dumps(out, default=str)

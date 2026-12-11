@@ -12,6 +12,10 @@ from .embed import EmbeddingService
 FILTER_KEYS = ("type", "product", "version")
 
 
+class IndexUnavailable(Exception):
+    """The requested index generation has no vector collection (dropped or never built)."""
+
+
 @dataclass
 class Hit:
     chunk_id: str
@@ -82,8 +86,11 @@ class SearchService:
         if gen is None:
             return [], {"generation": None, "reason": "no_index"}
         f = self.canonical_filters(filters)
+        try:
+            coll = self.store.get(gen)
+        except Exception as e:  # noqa: BLE001
+            raise IndexUnavailable(f"index generation {gen} is no longer available; re-index or start a new run") from e
         vec = self.embeddings.embed_query(query, ledger=ledger, deadline=deadline)
-        coll = self.store.get(gen)
         total = coll.count()
         if total == 0:
             return [], {"generation": gen, "reason": "empty_index"}

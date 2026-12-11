@@ -52,23 +52,28 @@ class EvalRunner:
         ctx = self.ctx
         if mode == "live" and ctx.settings.offline:
             raise LLMError("config", "live evaluation requires LLM_BACKEND=gemini with a valid GEMINI_API_KEY")
+        from ..agent.worker import RunBusy
+
         if not ctx.eval_lock.acquire(blocking=False):
-            from ..agent.worker import RunBusy
-
             raise RunBusy("an evaluation job is already running")
-        if ctx.worker.busy:
+        # check "no run active" and take the exclusive lock under the worker's own lock, so a run cannot start in between
+        with ctx.worker._lock:
+            if ctx.worker.busy:
+                ctx.eval_lock.release()
+                raise RunBusy("an analysis run is active; evaluation cannot run concurrently")
+            ctx.worker.exclusive.acquire()
+        try:
+            jid = new_id()
+            now = utcnow()
+            ctx.db.execute("INSERT INTO jobs(job_id,kind,status,progress_json,result_json,created_at,updated_at,started_at) VALUES (?,?,?,?,?,?,?,?)",
+                           (jid, "eval", "running", dumps({"done": 0, "total": 0, "suite": suite, "mode": mode}), dumps({"suite": suite, "mode": mode}), now, now, now))
+            import threading
+
+            threading.Thread(target=self._run_safe, args=(jid, suite, mode), daemon=True, name="eval").start()
+        except BaseException:
+            ctx.worker.exclusive.release()  # never leave the agent permanently "busy" if the job could not start
             ctx.eval_lock.release()
-            from ..agent.worker import RunBusy
-
-            raise RunBusy("an analysis run is active; evaluation cannot run concurrently")
-        ctx.worker.exclusive.acquire()
-        jid = new_id()
-        now = utcnow()
-        ctx.db.execute("INSERT INTO jobs(job_id,kind,status,progress_json,result_json,created_at,updated_at,started_at) VALUES (?,?,?,?,?,?,?,?)",
-                       (jid, "eval", "running", dumps({"done": 0, "total": 0, "suite": suite, "mode": mode}), dumps({"suite": suite, "mode": mode}), now, now, now))
-        import threading
-
-        threading.Thread(target=self._run_safe, args=(jid, suite, mode), daemon=True, name="eval").start()
+            raise
         return jid
 
     def _progress(self, jid: str, done: int, total: int, suite: str, mode: str, current: str = "") -> None:

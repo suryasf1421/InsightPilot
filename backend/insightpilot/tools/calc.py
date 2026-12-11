@@ -1,15 +1,22 @@
 """Decimal calculator tool (FR-A06)."""
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation, getcontext
+from decimal import Context, Decimal, InvalidOperation, localcontext
 
 from .schema import CalculateIn
 
-getcontext().prec = 34
+# Decimal contexts are thread-local, so a module-level getcontext().prec would only affect the importing thread;
+# every calculation runs in its own context instead (the agent executes tools on a worker thread).
+CALC_CONTEXT = Context(prec=34)
 ARITY = {"change": 2, "share": 2, "difference": 2, "ratio": 2, "cagr": 2}
 
 
 def calculate(inp: CalculateIn) -> dict:
+    with localcontext(CALC_CONTEXT):
+        return _calculate(inp)
+
+
+def _calculate(inp: CalculateIn) -> dict:
     ops = inp.operands
     if inp.op in ARITY and len(ops) != ARITY[inp.op]:
         raise ValueError(f"{inp.op} requires exactly {ARITY[inp.op]} operands")
@@ -44,7 +51,7 @@ def calculate(inp: CalculateIn) -> dict:
             value, reason = None, "nonpositive CAGR base"
         else:
             try:
-                value = (Decimal(float(end / start) ** (1.0 / inp.periods)) - 1) * 100
+                value = ((end / start) ** (Decimal(1) / Decimal(inp.periods)) - 1) * 100
             except (InvalidOperation, OverflowError):
                 value, reason = None, "CAGR undefined"
     elif inp.op == "sum":

@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     GEMINI_MAX_CONCURRENCY: int = Field(2, ge=1, le=2)
     GEMINI_MAX_OUTPUT_TOKENS: int = Field(2048, ge=64, le=8192)
     GEMINI_TEMPERATURE: float = Field(0.0, ge=0.0, le=2.0)
+    # Connect to Gemini over IPv4 only (for networks whose IPv6 route does not reach Google; calls otherwise hang).
+    GEMINI_FORCE_IPV4: bool = False
 
     LANGSMITH_TRACING: bool = False
     LANGSMITH_API_KEY: str = ""
@@ -57,6 +59,9 @@ class Settings(BaseSettings):
 
     API_HOST: str = "127.0.0.1"
     API_PORT: int = 8000
+    # Mutating requests (POST/PUT/PATCH/DELETE) per client per minute, with a short burst allowance. 0 disables.
+    WRITE_RATE_LIMIT_PER_MINUTE: int = Field(60, ge=0, le=10000)
+    WRITE_RATE_LIMIT_BURST: int = Field(20, ge=1, le=1000)
 
     @field_validator("APPROVAL_HMAC_KEY")
     @classmethod
@@ -140,6 +145,7 @@ class Settings(BaseSettings):
             "gemini_max_concurrency": self.GEMINI_MAX_CONCURRENCY,
             "gemini_max_output_tokens": self.GEMINI_MAX_OUTPUT_TOKENS,
             "gemini_temperature": self.GEMINI_TEMPERATURE,
+            "gemini_force_ipv4": self.GEMINI_FORCE_IPV4,
             "embedding_model": self.EMBEDDING_MODEL,
             "embedding_dim": self.EMBEDDING_DIM,
             "embedding_batch_size": self.EMBEDDING_BATCH_SIZE,
@@ -159,6 +165,8 @@ class Settings(BaseSettings):
             "langsmith_key": "Set" if self.LANGSMITH_API_KEY.strip() else "Not set",
             "approval_key": "Set" if _hmac_ok(self) else "Not set",
             "api_binding": f"{self.API_HOST}:{self.API_PORT}",
+            "write_rate_limit_per_minute": self.WRITE_RATE_LIMIT_PER_MINUTE,
+            "write_rate_limit_burst": self.WRITE_RATE_LIMIT_BURST,
             "data_root": ".",
             "state_dir": _display(self.state_dir, self.root),
             "reports_dir": _display(self.reports_dir, self.root),

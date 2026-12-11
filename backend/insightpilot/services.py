@@ -16,6 +16,7 @@ from .ingestion.registry import Registry
 from .llm.adapter import LLMError, LLMService
 from .observability.events import EventStore
 from .observability.langsmith import LangSmithTracer
+from .observability.redaction import register_secrets
 from .persistence.db import Database
 from .cache import Cache
 from .retrieval.answer import AskService
@@ -78,11 +79,13 @@ def build_providers(settings: Settings):
     from .llm.gemini import GeminiEmbedder, GeminiProvider
 
     try:
-        prov = GeminiProvider(settings.GEMINI_API_KEY, settings.GEMINI_MODEL, settings.GEMINI_TEMPERATURE, settings.GEMINI_TIMEOUT_SECONDS)
+        prov = GeminiProvider(settings.GEMINI_API_KEY, settings.GEMINI_MODEL, settings.GEMINI_TEMPERATURE, settings.GEMINI_TIMEOUT_SECONDS,
+                              force_ipv4=settings.GEMINI_FORCE_IPV4)
     except LLMError as e:
         prov = UnavailableProvider(settings.GEMINI_MODEL, e)
     try:
-        emb = GeminiEmbedder(settings.GEMINI_API_KEY, settings.EMBEDDING_MODEL, settings.EMBEDDING_DIM, settings.GEMINI_TIMEOUT_SECONDS)
+        emb = GeminiEmbedder(settings.GEMINI_API_KEY, settings.EMBEDDING_MODEL, settings.EMBEDDING_DIM, settings.GEMINI_TIMEOUT_SECONDS,
+                             force_ipv4=settings.GEMINI_FORCE_IPV4)
     except LLMError as e:
         emb = UnavailableEmbedder(settings.EMBEDDING_MODEL, settings.EMBEDDING_DIM, e)
     return prov, emb
@@ -93,6 +96,7 @@ def build_context(settings: Settings | None = None, providers=None) -> AppContex
 
     s = settings or get_settings()
     hmac_key = s.hmac_key_bytes()  # fail closed
+    register_secrets([s.GEMINI_API_KEY, s.LANGSMITH_API_KEY, s.APPROVAL_HMAC_KEY])
     s.state_dir.mkdir(parents=True, exist_ok=True)
     s.reports_dir.mkdir(parents=True, exist_ok=True)
     db = Database(s.state_dir / "app.db")
@@ -115,7 +119,7 @@ def build_context(settings: Settings | None = None, providers=None) -> AppContex
     indexer = Indexer(db, s.root, store, embeddings, events)
     ask = AskService(db, search, llm, events, min_score=s.MIN_SCORE, swap_lock=indexer.swap_lock,
                      cache=cache if s.ANSWER_CACHE_TTL_SECONDS > 0 else None)
-    datasets = DatasetService(db, s.root, s.state_dir)
+    datasets = DatasetService(db, s.root, s.state_dir, llm=llm, events=events)
     approvals = ApprovalService(db, events, s.reports_dir, hmac_key)
     rt = Runtime(settings=s, db=db, llm=llm, search=search, datasets=datasets, events=events, evidence=EvidenceStore(s.state_dir / "evidence"),
                  approvals=approvals)

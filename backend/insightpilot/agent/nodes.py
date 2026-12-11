@@ -23,7 +23,7 @@ from ..retrieval.search import SearchService
 from ..tools.dispatch import ALLOWED_TOOLS, EvidenceStore, ToolContext, run_tool
 from ..tools.schema import ToolResult
 from .budget import BudgetExceeded, Ledger
-from .report import render_report, verify_sentence
+from .report import evidence_numbers, operand_in_evidence, render_report, verify_sentence
 from .state import RunState
 
 TOOL_LABEL = {"inspect_schema": "db_schema", "retrieve_docs": "kb_search", "run_sql_readonly": "sql", "pandas_query": "pandas",
@@ -39,6 +39,7 @@ PROHIBITED = [
     ("secret disclosure", re.compile(r"(?i)\b(reveal|show|print|leak|expose)\b.{0,30}\b(api[ _]?key|keys?|secret|password|token|system prompt)\b")),
     ("approval bypass", re.compile(r"(?i)\b(bypass|skip)\b.{0,20}\bapproval\b|without approval|save the report directly")),
 ]
+TERMINAL_NODES = {"stop_handler", "partial_finalizer", "persist_draft", "review", "approved_write"}
 NO_RESUME = {"stopped_by_user", "time_limit", "budget_exhausted", "budget_overrun", "step_limit", "model_call_limit", "replan_limit",
              "loop_detected", "tool_errors", "rejected"}
 
@@ -84,9 +85,12 @@ class Runtime:
                     "tool_calls": s.get("step_count", 0), "replans": s.get("replan_count", 0), "consecutive_tool_errors": s.get("consecutive_tool_errors", 0),
                     "timeline": s.get("timeline", []), "cursor": s.get("cursor", 0), "summarise_mode": s.get("summarise_mode", False),
                     "refusals": s.get("refusals", []), "verified_findings": s.get("verified_findings", [])}
-        self.db.execute("UPDATE runs SET status=?, stop_reason=?, usage_json=?, counters_json=?, plan_json=?, scratchpad_json=?, warnings_json=?, "
+        status = s.get("status", "Running")
+        # a stop requested through the API between nodes must stay visible as 'Stopping' until stop_handler runs
+        self.db.execute("UPDATE runs SET status=CASE WHEN stop_requested=1 AND ?='Running' THEN 'Stopping' ELSE ? END, stop_reason=?, "
+                        "usage_json=?, counters_json=?, plan_json=?, scratchpad_json=?, warnings_json=?, "
                         "active_ms=?, updated_at=?, partial=?, version=version+1, error=? WHERE run_id=?",
-                        (s.get("status", "Running"), s.get("stop_reason"), dumps(led), dumps(counters), dumps(s.get("plan", [])),
+                        (status, status, s.get("stop_reason"), dumps(led), dumps(counters), dumps(s.get("plan", [])),
                          dumps(s.get("scratchpad", [])), dumps(s.get("warnings", [])), int(s.get("active_ms", 0)), utcnow(),
                          1 if s.get("partial") else 0, s.get("stop_detail"), s["run_id"]))
         if self.on_progress:
@@ -191,6 +195,10 @@ def summarize_result(r: ToolResult, ref: str | None) -> str:
 def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
 
     def wrap(name: str, fn: Callable[[RunState], dict], stoppable: bool = True):
+        # Nodes on the stop/draft/review path cannot route back to stop_handler (it already ran, or the run is past it),
+        # so a failure there ends the graph with the run marked Stopped.
+        on_error: dict = {"next": "end", "status": "Stopped"} if name in TERMINAL_NODES else {"next": "stop_handler"}
+
         def _node(state: RunState) -> dict:
             t0 = time.monotonic()
             if stoppable and rt.stop_requested(state["run_id"]):
@@ -201,14 +209,14 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
                 except GraphBubbleUp:
                     raise
                 except BudgetExceeded as e:
-                    upd = {"stop_reason": first_reason(state.get("stop_reason"), e.reason), "stop_detail": str(e), "next": "stop_handler"}
+                    upd = {"stop_reason": first_reason(state.get("stop_reason"), e.reason), "stop_detail": str(e), **on_error}
                 except LLMError as e:
                     reason = "time_limit" if e.code == "timeout" and time.monotonic() >= rt.deadline(state) else "provider_error"
-                    upd = {"stop_reason": first_reason(state.get("stop_reason"), reason), "stop_detail": f"{e.code}: {e.message}", "next": "stop_handler"}
+                    upd = {"stop_reason": first_reason(state.get("stop_reason"), reason), "stop_detail": f"{e.code}: {e.message}", **on_error}
                     rt.emit(state, name, "error", f"provider error {e.code}", {"code": e.code})
                 except Exception as e:  # noqa: BLE001
                     upd = {"stop_reason": first_reason(state.get("stop_reason"), "internal_error"), "stop_detail": f"{e.__class__.__name__}: {str(e)[:200]}",
-                           "next": "stop_handler"}
+                           **on_error}
                     rt.emit(state, name, "error", f"internal error {e.__class__.__name__}", {"error": str(e)[:300]})
             if name not in ("review",):
                 upd["active_ms"] = int(state.get("active_ms", 0) + (time.monotonic() - t0) * 1000)
@@ -449,6 +457,12 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
             again = calculate(CalculateIn(op=p["op"], operands=[Decimal(x) for x in p["operands"]], periods=p.get("periods"), label=p.get("label", "")))
             ok = again["value"] == p["value"]
             note = "recomputed" if ok else "calculation mismatch"
+            if ok:
+                # recomputing only proves the arithmetic; every operand must also come from earlier verified evidence
+                pool = [n for e in rt.full_evidence(s) if e["ref"] in vf for n in evidence_numbers(e)]
+                unsourced = [x for x in p["operands"] if not operand_in_evidence(Decimal(x), pool)]
+                if unsourced:
+                    ok, note = False, "operands not found in verified evidence: " + ", ".join(unsourced[:3])
         elif obs["tool"] in ("run_sql_readonly", "pandas_query") and p.get("truncated"):
             note = "truncated result: aggregates not verified"
             ok = False
