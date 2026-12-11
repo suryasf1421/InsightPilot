@@ -45,13 +45,23 @@ def _table_name(fname: str, taken: set[str]) -> str:
     return name
 
 
+def _qi(ident: str) -> str:
+    """Quote an SQL identifier (column headers come from uploaded files and may contain double quotes)."""
+    return '"' + ident.replace('"', '""') + '"'
+
+
+# Numbers with a leading zero ("007", "02134") are identifiers or ZIP codes: keep them as TEXT so they are not changed.
+_INT = re.compile(r"[+-]?(0|[1-9]\d{0,17})")
+_REAL = re.compile(r"[+-]?((0|[1-9]\d*)(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
+
+
 def _infer(values: list[str]) -> str:
     non = [v for v in values if v != ""]
     if not non:
         return "TEXT"
-    if all(re.fullmatch(r"[+-]?\d{1,18}", v) for v in non):
+    if all(_INT.fullmatch(v) for v in non):
         return "INTEGER"
-    if all(re.fullmatch(r"[+-]?(\d+\.\d*|\.\d+|\d+)([eE][+-]?\d+)?", v) for v in non):
+    if all(_REAL.fullmatch(v) for v in non):
         return "REAL"
     return "TEXT"
 
@@ -81,6 +91,7 @@ class DatasetService:
         sha = sha256_file(snap)
         existing = self.db.one("SELECT * FROM datasets WHERE sha256=? AND kind=?", (sha, kind))
         if existing:
+            snap.unlink(missing_ok=True)  # same content already registered; never leave the temp copy behind
             return self.get(existing["dataset_id"])
         schema, counts = self.describe(snap)
         did = new_id()
@@ -221,7 +232,7 @@ class DatasetService:
                 types = [_infer([r[i] for r in body]) for i in range(len(header))]
                 t = _table_name(name, taken)
                 taken.add(t)
-                cols = ", ".join(f'"{h}" {ty}' for h, ty in zip(header, types))
+                cols = ", ".join(f"{_qi(h)} {ty}" for h, ty in zip(header, types))
                 con.execute(f'CREATE TABLE "{t}" ({cols})')
 
                 def conv(v: str, ty: str):
