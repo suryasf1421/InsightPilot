@@ -72,8 +72,6 @@ class AgentWorker:
 
     def _execute(self, run_id: str, state_or_none) -> None:
         try:
-            with self.graph_lock:
-                pass
             self.graph.invoke(state_or_none, self._config(run_id))
         except Exception as e:  # noqa: BLE001
             self.db.execute("UPDATE runs SET status='Stopped', stop_reason=COALESCE(stop_reason,'internal_error'), error=?, updated_at=? WHERE run_id=?",
