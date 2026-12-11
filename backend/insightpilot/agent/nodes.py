@@ -23,7 +23,7 @@ from ..retrieval.search import SearchService
 from ..tools.dispatch import ALLOWED_TOOLS, EvidenceStore, ToolContext, run_tool
 from ..tools.schema import ToolResult
 from .budget import BudgetExceeded, Ledger
-from .report import render_report, verify_sentence
+from .report import evidence_numbers, operand_in_evidence, render_report, verify_sentence
 from .state import RunState
 
 TOOL_LABEL = {"inspect_schema": "db_schema", "retrieve_docs": "kb_search", "run_sql_readonly": "sql", "pandas_query": "pandas",
@@ -449,6 +449,12 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
             again = calculate(CalculateIn(op=p["op"], operands=[Decimal(x) for x in p["operands"]], periods=p.get("periods"), label=p.get("label", "")))
             ok = again["value"] == p["value"]
             note = "recomputed" if ok else "calculation mismatch"
+            if ok:
+                # recomputing only proves the arithmetic; every operand must also come from earlier verified evidence
+                pool = [n for e in rt.full_evidence(s) if e["ref"] in vf for n in evidence_numbers(e)]
+                unsourced = [x for x in p["operands"] if not operand_in_evidence(Decimal(x), pool)]
+                if unsourced:
+                    ok, note = False, "operands not found in verified evidence: " + ", ".join(unsourced[:3])
         elif obs["tool"] in ("run_sql_readonly", "pandas_query") and p.get("truncated"):
             note = "truncated result: aggregates not verified"
             ok = False

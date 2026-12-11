@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 
 NUM_RE = re.compile(r"(?<![\w.])[-+]?\$?\d[\d,]*(?:\.\d+)?\s?[MK%]?(?![\w])")
 SKIP_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{4}-Q\d\b|\bQ\d\b|\b\d{4}-\d{2}\b|\bv\d+(\.\d+)?\b|\bP\d\b|\b[SCD]\d+\b")
@@ -57,6 +57,24 @@ def evidence_numbers(ev: dict) -> list[Decimal]:
             if n is not None:
                 out.append(n)
     return out
+
+
+def operand_in_evidence(op: Decimal, pool: list[Decimal]) -> bool:
+    """True if `op` equals some evidence value rounded to op's own precision (e.g. 12.3 matches 12.345678, 4120000 does not
+    match 4123456.78). Used to stop calculate() from "verifying" numbers that never came from observed data."""
+    exp = op.as_tuple().exponent
+    if not isinstance(exp, int):
+        return False
+    q = Decimal(1).scaleb(exp)
+    with localcontext() as ctx:
+        ctx.prec = 60
+        for v in pool:
+            try:
+                if v.quantize(q, rounding=ROUND_HALF_UP) == op:
+                    return True
+            except InvalidOperation:
+                continue
+    return False
 
 
 def verify_sentence(text: str, refs: list[str], evidence_by_ref: dict[str, dict]) -> tuple[bool, str]:
