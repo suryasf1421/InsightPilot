@@ -7,6 +7,7 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 
 from ..llm import prompts
 from ..llm.adapter import LLMError, LLMService
@@ -61,6 +62,14 @@ def needs_rewrite(question: str) -> bool:
     if len(words) <= 4 or q.startswith(_FOLLOW_START):
         return True
     return any(w in _REFERS_BACK for w in words)
+
+
+def _num(tok: str) -> Decimal | str:
+    t = tok.rstrip("%").replace(",", "")
+    try:
+        return Decimal(t)
+    except InvalidOperation:
+        return t
 
 
 def _norm_q(q: str) -> str:
@@ -339,9 +348,10 @@ class AskService:
                         why = "quote not found verbatim"
                         break
             if not why:
-                quotes = " ".join(norm_ws(q["exact_quote"]) for q in c["quotes"])
+                # whole-number match: "5" must not be accepted because a quote contains "15" or "2025"
+                quoted = {_num(n) for q in c["quotes"] for n in NUM.findall(q["exact_quote"])}
                 for n in NUM.findall(c["text"]):
-                    if n.rstrip("%").replace(",", "") not in quotes.replace(",", ""):
+                    if _num(n) not in quoted:
                         why = f"number {n} not supported by quote"
                         break
             (invalid if why else valid).append({**c, "why": why} if why else c)
