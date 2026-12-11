@@ -53,6 +53,11 @@ FINAL = ("Write a concise report title and 1-4 answer sentences for the objectiv
          "to 1 decimal for percentages or abbreviate money like $4.12M). Do not claim causality from association; say 'associated "
          "with' for policy or launch timing. " + SAFETY)
 
+DESCRIBE_DATASET = ("Describe an uploaded tabular dataset for an analyst choosing which data to analyse. From the table names, column "
+                    "names/types, row counts and sample rows, write 2-4 plain sentences: what the data appears to record, the main "
+                    "tables and how they likely relate, the time span or key dimensions if visible, and any obvious data quality "
+                    "issues. State only what the schema and samples show; do not invent metrics or values. " + SAFETY)
+
 
 def data(obj) -> str:
     return "<data>\n" + json.dumps(obj, ensure_ascii=False, default=str) + "\n</data>"

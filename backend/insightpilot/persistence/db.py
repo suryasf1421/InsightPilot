@@ -59,6 +59,10 @@ MIGRATIONS: list[str] = [
       response_json TEXT NOT NULL, http_status INTEGER NOT NULL, created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS index_jobs_log (job_id TEXT PRIMARY KEY, summary_json TEXT NOT NULL, created_at TEXT NOT NULL);
     """,
+    # v2: model-written summary of uploaded CSV / Excel datasets
+    """
+    ALTER TABLE datasets ADD COLUMN description TEXT;
+    """,
 ]
 
 

@@ -117,7 +117,7 @@ def build_context(settings: Settings | None = None, providers=None) -> AppContex
     indexer = Indexer(db, s.root, store, embeddings, events)
     ask = AskService(db, search, llm, events, min_score=s.MIN_SCORE, swap_lock=indexer.swap_lock,
                      cache=cache if s.ANSWER_CACHE_TTL_SECONDS > 0 else None)
-    datasets = DatasetService(db, s.root, s.state_dir)
+    datasets = DatasetService(db, s.root, s.state_dir, llm=llm, events=events)
     approvals = ApprovalService(db, events, s.reports_dir, hmac_key)
     rt = Runtime(settings=s, db=db, llm=llm, search=search, datasets=datasets, events=events, evidence=EvidenceStore(s.state_dir / "evidence"),
                  approvals=approvals)

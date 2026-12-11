@@ -13,7 +13,8 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-Operation = Literal["rewrite", "answer", "citation_check", "plan", "action", "replan", "verify", "judge", "probe", "final"]
+Operation = Literal["rewrite", "answer", "citation_check", "plan", "action", "replan", "verify", "judge", "probe", "final",
+                    "describe_dataset"]
 
 
 class RewriteOut(Strict):
@@ -131,13 +132,18 @@ class ProbeOut(Strict):
     ok: bool
 
 
+class DatasetDescriptionOut(Strict):
+    description: str = Field(min_length=1, max_length=600, description="2-4 plain sentences describing what the dataset contains")
+
+
 SCHEMAS: dict[str, type[Strict]] = {
     "rewrite": RewriteOut, "answer": AnswerOut, "citation_check": CitationCheckOut, "judge": JudgeOut, "plan": PlanOut,
     "replan": PlanOut, "action": ActionOut, "verify": VerifyOut, "final": FinalOut, "probe": ProbeOut,
+    "describe_dataset": DatasetDescriptionOut,
 }
 
 DEFAULT_CAPS = {"rewrite": 1024, "action": 1024, "verify": 1024, "citation_check": 1024, "probe": 64,
-                "plan": 2048, "replan": 2048, "answer": 2048, "judge": 2048, "final": 2048}
+                "plan": 2048, "replan": 2048, "answer": 2048, "judge": 2048, "final": 2048, "describe_dataset": 512}
 
 
 def gemini_json_schema(model: type[BaseModel]) -> dict[str, Any]:

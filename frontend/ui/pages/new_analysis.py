@@ -42,18 +42,26 @@ with mid:
                     return f"{d['display_name']} · {len(d.get('tables') or d.get('row_counts') or {})} tables"
                 ids = [d["dataset_id"] for d in datasets]
                 box.radio("Dataset", ids, key="na_dataset", format_func=_label, label_visibility="collapsed")
+                sel = next((x for x in datasets if x["dataset_id"] == ss.na_dataset), None)
+                if sel and sel.get("description"):
+                    md(f'<div class="ip-sub" style="font-size:.9rem;margin:.2rem 0 .4rem">{esc(sel["description"])}</div>')
             else:
                 st.warning("No dataset is registered. Run the seed script first.")
             md('<div class="ip-sub" style="font-size:.95rem">🔒 Opened read-only</div>')
         with d2:
-            with st.popover("Upload CSV", icon=":material/upload:", use_container_width=True):
-                up = st.file_uploader("CSV files or a SQLite database", type=["csv", "db", "sqlite"], accept_multiple_files=True, key="na_upload")
-                st.caption("CSV: UTF-8, header row, up to 50 MB and 500,000 rows per file. Uploaded data is stored as a new read-only snapshot.")
+            with st.popover("Upload data", icon=":material/upload:", use_container_width=True):
+                up = st.file_uploader("CSV / Excel files or a SQLite database", type=["csv", "xlsx", "db", "sqlite"], accept_multiple_files=True,
+                                      key="na_upload")
+                st.caption("CSV (UTF-8) or Excel .xlsx with a header row, up to 50 MB and 500,000 rows per file or sheet; each Excel sheet "
+                           "becomes a table. The file name is kept as the dataset name and the model writes a short description. "
+                           "Uploaded data is stored as a new read-only snapshot.")
                 if up and st.button("Validate and add", type="primary"):
                     try:
                         ds = api().upload("/datasets", [(f.name, f.getvalue()) for f in up])
                         ss["_na_dataset_next"] = ds["dataset_id"]
                         st.success(f"Added {ds['display_name']}")
+                        if ds.get("description"):
+                            st.caption(ds["description"])
                         for n in (ds.get("validation_summary") or {}).get("notes", []):
                             st.caption(n)
                         st.rerun()
