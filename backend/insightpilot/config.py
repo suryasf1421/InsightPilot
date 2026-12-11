@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     GEMINI_MAX_CONCURRENCY: int = Field(2, ge=1, le=2)
     GEMINI_MAX_OUTPUT_TOKENS: int = Field(2048, ge=64, le=8192)
     GEMINI_TEMPERATURE: float = Field(0.0, ge=0.0, le=2.0)
+    # Connect to Gemini over IPv4 only (for networks whose IPv6 route does not reach Google; calls otherwise hang).
+    GEMINI_FORCE_IPV4: bool = False
 
     LANGSMITH_TRACING: bool = False
     LANGSMITH_API_KEY: str = ""
@@ -143,6 +145,7 @@ class Settings(BaseSettings):
             "gemini_max_concurrency": self.GEMINI_MAX_CONCURRENCY,
             "gemini_max_output_tokens": self.GEMINI_MAX_OUTPUT_TOKENS,
             "gemini_temperature": self.GEMINI_TEMPERATURE,
+            "gemini_force_ipv4": self.GEMINI_FORCE_IPV4,
             "embedding_model": self.EMBEDDING_MODEL,
             "embedding_dim": self.EMBEDDING_DIM,
             "embedding_batch_size": self.EMBEDDING_BATCH_SIZE,

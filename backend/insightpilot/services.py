@@ -79,11 +79,13 @@ def build_providers(settings: Settings):
     from .llm.gemini import GeminiEmbedder, GeminiProvider
 
     try:
-        prov = GeminiProvider(settings.GEMINI_API_KEY, settings.GEMINI_MODEL, settings.GEMINI_TEMPERATURE, settings.GEMINI_TIMEOUT_SECONDS)
+        prov = GeminiProvider(settings.GEMINI_API_KEY, settings.GEMINI_MODEL, settings.GEMINI_TEMPERATURE, settings.GEMINI_TIMEOUT_SECONDS,
+                              force_ipv4=settings.GEMINI_FORCE_IPV4)
     except LLMError as e:
         prov = UnavailableProvider(settings.GEMINI_MODEL, e)
     try:
-        emb = GeminiEmbedder(settings.GEMINI_API_KEY, settings.EMBEDDING_MODEL, settings.EMBEDDING_DIM, settings.GEMINI_TIMEOUT_SECONDS)
+        emb = GeminiEmbedder(settings.GEMINI_API_KEY, settings.EMBEDDING_MODEL, settings.EMBEDDING_DIM, settings.GEMINI_TIMEOUT_SECONDS,
+                             force_ipv4=settings.GEMINI_FORCE_IPV4)
     except LLMError as e:
         emb = UnavailableEmbedder(settings.EMBEDDING_MODEL, settings.EMBEDDING_DIM, e)
     return prov, emb
