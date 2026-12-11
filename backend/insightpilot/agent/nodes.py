@@ -85,9 +85,12 @@ class Runtime:
                     "tool_calls": s.get("step_count", 0), "replans": s.get("replan_count", 0), "consecutive_tool_errors": s.get("consecutive_tool_errors", 0),
                     "timeline": s.get("timeline", []), "cursor": s.get("cursor", 0), "summarise_mode": s.get("summarise_mode", False),
                     "refusals": s.get("refusals", []), "verified_findings": s.get("verified_findings", [])}
-        self.db.execute("UPDATE runs SET status=?, stop_reason=?, usage_json=?, counters_json=?, plan_json=?, scratchpad_json=?, warnings_json=?, "
+        status = s.get("status", "Running")
+        # a stop requested through the API between nodes must stay visible as 'Stopping' until stop_handler runs
+        self.db.execute("UPDATE runs SET status=CASE WHEN stop_requested=1 AND ?='Running' THEN 'Stopping' ELSE ? END, stop_reason=?, "
+                        "usage_json=?, counters_json=?, plan_json=?, scratchpad_json=?, warnings_json=?, "
                         "active_ms=?, updated_at=?, partial=?, version=version+1, error=? WHERE run_id=?",
-                        (s.get("status", "Running"), s.get("stop_reason"), dumps(led), dumps(counters), dumps(s.get("plan", [])),
+                        (status, status, s.get("stop_reason"), dumps(led), dumps(counters), dumps(s.get("plan", [])),
                          dumps(s.get("scratchpad", [])), dumps(s.get("warnings", [])), int(s.get("active_ms", 0)), utcnow(),
                          1 if s.get("partial") else 0, s.get("stop_detail"), s["run_id"]))
         if self.on_progress:
