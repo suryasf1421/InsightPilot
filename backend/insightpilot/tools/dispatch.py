@@ -166,9 +166,12 @@ def run_tool(ctx: ToolContext, tool: str, args: dict, call_id: str, ledger=None,
     size = len(json.dumps(payload, default=str))
     if size > MAX_EVIDENCE_BYTES:
         if "rows" in payload:
-            while payload["rows"] and len(json.dumps(payload, default=str)) > MAX_EVIDENCE_BYTES:
-                payload["rows"] = payload["rows"][: max(1, len(payload["rows"]) // 2)]
+            while len(payload["rows"]) > 1 and len(json.dumps(payload, default=str)) > MAX_EVIDENCE_BYTES:
+                payload["rows"] = payload["rows"][: len(payload["rows"]) // 2]
+            if len(json.dumps(payload, default=str)) > MAX_EVIDENCE_BYTES:
+                return fail("too_large", "a single result row exceeds 1 MB; select fewer or shorter columns")
             payload["truncated"] = True
+            payload["returned_count"] = len(payload["rows"])
         else:
             return fail("too_large", "evidence exceeds 1 MB")
     eid = hashlib.sha256(f"{call_id}|{json.dumps(payload, sort_keys=True, default=str)}".encode()).hexdigest()[:16]
