@@ -61,33 +61,37 @@ class GeminiProvider:
         self.temperature = temperature
         self._thinking_mode = "budget0"  # -> "level_low" -> "none" if the model rejects the setting
 
-    def _thinking(self):
+    def _thinking(self, mode: str):
         t = self.types
-        if self._thinking_mode == "budget0":
+        if mode == "budget0":
             return t.ThinkingConfig(thinking_budget=0)
-        if self._thinking_mode == "level_low":
+        if mode == "level_low":
             return t.ThinkingConfig(thinking_level="low")
         return None
 
     def generate(self, op: str, system: str, user: str, json_schema: dict, max_tokens: int, timeout: float, context: dict) -> RawResult:
         t = self.types
+        mode = self._thinking_mode
         for _ in range(3):
             cfg: dict[str, Any] = dict(system_instruction=system, temperature=self.temperature, max_output_tokens=max_tokens,
                                        response_mime_type="application/json", response_json_schema=json_schema,
                                        candidate_count=1, automatic_function_calling=t.AutomaticFunctionCallingConfig(disable=True),
                                        http_options=t.HttpOptions(timeout=int(timeout * 1000), retry_options=t.HttpRetryOptions(attempts=1)))
-            th = self._thinking()
+            th = self._thinking(mode)
             if th is not None:
                 cfg["thinking_config"] = th
             try:
                 resp = self.client.models.generate_content(model=self.model, contents=user, config=t.GenerateContentConfig(**cfg))
+                # remember a lower thinking setting only once a request with it has actually succeeded, so an unrelated
+                # 400 (bad schema, bad input) cannot permanently downgrade the setting for the whole process
+                self._thinking_mode = mode
                 break
             except Exception as e:  # noqa: BLE001
                 err = _map_error(e)
                 # Some models reject thinking_budget=0 with a generic 400 "invalid argument" that never mentions
                 # "thinking", so step down on any 400 config error while a thinking setting was sent.
                 if err.code == "config" and th is not None and (err.http_status == 400 or "thinking" in err.message.lower()):
-                    self._thinking_mode = {"budget0": "level_low", "level_low": "none"}[self._thinking_mode]
+                    mode = {"budget0": "level_low", "level_low": "none"}[mode]
                     continue
                 raise err from e
         cands = getattr(resp, "candidates", None) or []
