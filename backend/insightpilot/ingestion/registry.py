@@ -9,10 +9,11 @@ from pathlib import Path
 from ..fixtures.generate import doc_id_for
 from ..persistence.db import Database, dumps, utcnow
 from ..persistence.paths import PathError, safe_join, sanitize_filename
-from .loaders import SUPPORTED, sniff_content
+from .loaders import SUPPORTED, LoadError, load_document, sniff_content
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_ACTIVE_DOCS = 100
+MAX_VIEW_CHARS = 1_000_000  # text returned by the document viewer
 EDITABLE = ("title", "type", "product", "version", "effective_date")
 ACTIVE_STATUSES = ("indexed", "pending_add", "pending_update", "error")
 
@@ -106,6 +107,41 @@ class Registry:
         return {"items": rows, "total": total, "offset": offset, "limit": limit, "facets": facets,
                 "active_documents": self.db.scalar("SELECT COUNT(*) FROM documents WHERE status='indexed'"),
                 "pending": self.db.scalar("SELECT COUNT(*) FROM documents WHERE status IN ('pending_add','pending_update','pending_removal')")}
+
+    def _readable(self, doc_id: str) -> tuple[dict, Path]:
+        row = self.get(doc_id)
+        if not row or row["status"] == "removed":
+            raise RegistryError("NOT_FOUND", "document not found", 404)
+        try:
+            path = safe_join(self.root, row["relpath"])
+        except PathError as e:
+            raise RegistryError("NOT_FOUND", f"document file unavailable: {e}", 404) from e
+        if not path.is_file():
+            raise RegistryError("NOT_FOUND", "document file is missing on disk", 404)
+        return row, path
+
+    def content(self, doc_id: str) -> dict:
+        """Full extracted text of a document, by section and page (the same extraction the indexer uses)."""
+        row, path = self._readable(doc_id)
+        try:
+            secs = load_document(path)
+        except LoadError as e:
+            raise RegistryError("UNREADABLE", f"{row['filename']}: {e}", 422) from e
+        sections, used, truncated = [], 0, False
+        for sec in secs:
+            if used + len(sec.text) > MAX_VIEW_CHARS:
+                sections.append({"section": sec.section, "page": sec.page or None, "text": sec.text[: max(0, MAX_VIEW_CHARS - used)]})
+                truncated = True
+                break
+            sections.append({"section": sec.section, "page": sec.page or None, "text": sec.text})
+            used += len(sec.text)
+        return {"doc": {**row, "display_status": display_status(row)}, "sections": sections,
+                "chars": sum(len(x["text"]) for x in sections), "truncated": truncated}
+
+    def file_bytes(self, doc_id: str) -> tuple[dict, bytes]:
+        """Original uploaded/bundled bytes of a document, for download."""
+        row, path = self._readable(doc_id)
+        return row, path.read_bytes()
 
     def active_count(self) -> int:
         return self.db.scalar(f"SELECT COUNT(*) FROM documents WHERE status IN ({','.join('?' * len(ACTIVE_STATUSES))})", ACTIVE_STATUSES)

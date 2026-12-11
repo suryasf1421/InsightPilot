@@ -6,7 +6,8 @@ import time
 import streamlit as st
 
 from ui.client import ApiErr, api
-from ui.components.shell import DOC_STATUS, dot_status, esc, fmt_int, fmt_time, header, health_cached, md, safe_get, show_error, topbar
+from ui.components.shell import (DOC_STATUS, dot_status, esc, fmt_int, fmt_time, header, health_cached, md, page_link, safe_get, show_error,
+                                 topbar)
 
 topbar([("Knowledge", None), ("Knowledge base", None)])
 ss = st.session_state
@@ -137,7 +138,8 @@ items, total = res.get("items", []), res.get("total", 0)
 rows = []
 for d in items:
     removed = d["display_status"] == "Removed"
-    fn = f'<span class="ip-mono{" ip-strike" if removed else ""}">{esc(d["filename"])}</span>'
+    fn = (f'<span class="ip-mono ip-strike">{esc(d["filename"])}</span>' if removed
+          else f'<span class="ip-mono">{page_link("knowledge-base", d["filename"], doc=d["doc_id"])}</span>')
     rows.append(f'<tr><td>{fn}</td><td>{esc(d["type"])}</td><td>{esc(d["format"])}</td><td>{esc(d["product"])}</td>'
                 f'<td class="ip-mono">{esc(d["version"])}</td><td class="num ip-mono">{"—" if removed else d.get("chunk_count") or 0}</td>'
                 f'<td class="num ip-mono">{"—" if removed else fmt_time(d.get("indexed_at"))}</td>'
@@ -157,6 +159,51 @@ with p3:
     if st.button("Next", disabled=(ss.kb_page + 1) * PAGE >= total, use_container_width=True):
         ss.kb_page += 1
         st.rerun()
+
+
+
+# Read a document: full extracted text by section/page, plus the original file
+@st.cache_data(show_spinner=False, max_entries=20)
+def _doc_content(doc_id: str, source_hash: str) -> dict:
+    return api().get(f"/documents/{doc_id}/content")
+
+
+@st.cache_data(show_spinner=False, max_entries=5)
+def _doc_file(doc_id: str, source_hash: str) -> bytes:
+    return api().get(f"/documents/{doc_id}/file")
+
+
+MIME = {"PDF": "application/pdf", "MD": "text/markdown", "HTML": "text/html", "TXT": "text/plain"}
+md('<div class="ip-cardtitle" style="font-size:1.2rem;margin-top:1.2rem">Read a document</div>')
+readable = [d for d in (safe_get("/documents", {"items": []}, limit=100) or {}).get("items", []) if d["display_status"] != "Removed"]
+want = st.query_params.get("doc")
+idx = next((i for i, d in enumerate(readable) if d["doc_id"] == want), None)
+doc = st.selectbox("Document to read", readable, index=idx, format_func=lambda d: f'{d["filename"]} · {d["title"]}', placeholder="Choose a document, or click a file name above",
+                   label_visibility="collapsed", key=f"kb_read_{want or ''}")
+if doc:
+    try:
+        c = _doc_content(doc["doc_id"], doc["source_hash"])
+    except ApiErr as e:
+        show_error(e)
+    else:
+        r1, r2 = st.columns([4, 1], vertical_alignment="center")
+        with r1:
+            bits = [doc["type"], doc["format"], f'version {doc["version"]}', doc.get("effective_date") and f'effective {doc["effective_date"]}',
+                    f'{len(c["sections"])} sections', f'{fmt_int(c["chars"])} characters']
+            md(f'<div><b>{esc(doc["title"])}</b></div><div class="ip-sub" style="margin:0">{esc(" · ".join(b for b in bits if b))}</div>')
+        with r2:
+            try:
+                st.download_button("Download original", _doc_file(doc["doc_id"], doc["source_hash"]), file_name=doc["filename"],
+                                   mime=MIME.get(doc["format"], "application/octet-stream"), icon=":material/download:", use_container_width=True)
+            except ApiErr as e:
+                show_error(e)
+        if c.get("truncated"):
+            st.caption("Long document: showing the first 1,000,000 characters. Download the original for the rest.")
+        with st.container(height=560, border=True, key="kb_reader"):
+            for sec in c["sections"]:
+                head = esc(sec["section"] or "Untitled section") + (f' <span class="ip-sub">· p.{sec["page"]}</span>' if sec.get("page") else "")
+                md(f'<div class="ip-cardtitle" style="font-size:1rem;margin-top:.6rem">{head}</div>')
+                md(f'<div style="white-space:pre-wrap;line-height:1.55">{esc(sec["text"])}</div>')
 
 # Metadata edit / removal (FR-K16, FR-K17)
 with st.expander("Edit metadata or remove a document"):

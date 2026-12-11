@@ -4,9 +4,11 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
+from pathlib import Path
 
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import Response
 
 from ...retrieval.citations import get_chunk_view
 from ..errors import ApiError
@@ -92,6 +94,24 @@ async def upload_documents(request: Request, files: list[UploadFile] = File(...)
                 "rejected": sum(1 for r in results if r["status"] == "rejected")}
 
     return await run_in_threadpool(lambda: idempotent(ctx.db, request_id, "upload_documents", sig, run, status=201))
+
+
+@router.get("/documents/{doc_id}/content")
+def document_content(doc_id: str, request: Request):
+    return C(request).registry.content(doc_id)
+
+
+DOC_MEDIA = {".pdf": "application/pdf", ".md": "text/markdown; charset=utf-8", ".markdown": "text/markdown; charset=utf-8",
+             ".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
+
+
+@router.get("/documents/{doc_id}/file")
+def document_file(doc_id: str, request: Request):
+    row, data = C(request).registry.file_bytes(doc_id)
+    name = row["filename"].replace('"', "")
+    # always an attachment (never rendered inline), so an uploaded HTML file cannot run in the API's origin
+    return Response(content=data, media_type=DOC_MEDIA.get(Path(name).suffix.lower(), "application/octet-stream"),
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.patch("/documents/{doc_id}")
