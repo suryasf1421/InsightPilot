@@ -57,6 +57,9 @@ class Settings(BaseSettings):
 
     API_HOST: str = "127.0.0.1"
     API_PORT: int = 8000
+    # Mutating requests (POST/PUT/PATCH/DELETE) per client per minute, with a short burst allowance. 0 disables.
+    WRITE_RATE_LIMIT_PER_MINUTE: int = Field(60, ge=0, le=10000)
+    WRITE_RATE_LIMIT_BURST: int = Field(20, ge=1, le=1000)
 
     @field_validator("APPROVAL_HMAC_KEY")
     @classmethod
@@ -159,6 +162,8 @@ class Settings(BaseSettings):
             "langsmith_key": "Set" if self.LANGSMITH_API_KEY.strip() else "Not set",
             "approval_key": "Set" if _hmac_ok(self) else "Not set",
             "api_binding": f"{self.API_HOST}:{self.API_PORT}",
+            "write_rate_limit_per_minute": self.WRITE_RATE_LIMIT_PER_MINUTE,
+            "write_rate_limit_burst": self.WRITE_RATE_LIMIT_BURST,
             "data_root": ".",
             "state_dir": _display(self.state_dir, self.root),
             "reports_dir": _display(self.reports_dir, self.root),

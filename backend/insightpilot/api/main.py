@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from ..config import ConfigError, get_settings
 from ..services import build_context, startup
 from . import errors
+from .ratelimit import WRITE_METHODS, WriteRateLimiter
 from .routes import analysis, knowledge, ops
 
 log = logging.getLogger("insightpilot")
@@ -37,10 +38,23 @@ def create_app() -> FastAPI:
     app = FastAPI(title="InsightPilot API", version="2.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None,
                   lifespan=lifespan, description="Local knowledge assistant + bounded analysis agent. Loopback only; no CORS.")
     errors.install(app)
+    limiter: list[WriteRateLimiter] = []  # built on first use so settings errors still surface in lifespan, not at import
 
     @app.middleware("http")
     async def request_id_mw(request: Request, call_next):
         request.state.request_id = request.headers.get("x-request-id")
+        if request.method in WRITE_METHODS and request.url.path.startswith("/api/"):
+            if not limiter:
+                s = get_settings()
+                limiter.append(WriteRateLimiter(s.WRITE_RATE_LIMIT_PER_MINUTE, s.WRITE_RATE_LIMIT_BURST))
+            lim = limiter[0]
+            wait = lim.check(request.client.host if request.client else "unknown")
+            if wait is not None:
+                resp = errors.envelope("RATE_LIMITED", f"Too many write requests (limit {lim.per_minute}/min). "
+                                       f"Retry in {wait:.0f} s.", 429, True, {"retry_after_s": round(wait, 1)}, request.state.request_id)
+                resp.headers["Retry-After"] = lim.retry_after_header(wait)
+                resp.headers["Cache-Control"] = "no-store"
+                return resp
         resp = await call_next(request)
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Content-Type-Options"] = "nosniff"
