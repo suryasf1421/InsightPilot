@@ -1,0 +1,20 @@
+Analytics Suite Troubleshooting Guide
+Type: troubleshooting_guide | Product: Analytics Suite | Version: 1.2 | Effective: 2026-07-01
+
+== Overview ==
+
+This troubleshooting guide lists the checks Analytics Product performs when Analytics Suite does not behave as expected. Most issues are caused by stale browser sessions, missing permissions or incomplete configuration.
+
+Before opening a ticket, collect the time of the problem, the affected analytics workspace and the exact message shown on screen.
+
+Problems that affect a single user are handled differently from problems that affect the whole analytics workspace.
+
+== Procedure ==
+
+Step 1. Ask the user to sign out, clear the browser cache for the site and sign in again.
+
+Step 2. Confirm in the Analytics Suite admin page that the user still holds the role required for the action.
+
+Step 3. Check the status page for ongoing maintenance that affects Analytics Suite.
+
+Step 4. If the issue persists, open a ticket with the collected details and a screenshot of the message.

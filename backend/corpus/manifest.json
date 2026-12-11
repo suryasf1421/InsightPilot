@@ -1,0 +1,1172 @@
+{
+  "schema_version": 1,
+  "generator": "insightpilot.fixtures.generate",
+  "count": 60,
+  "documents": [
+    {
+      "doc_id": "all_access",
+      "filename": "all_access.md",
+      "relpath": "corpus/all_access.md",
+      "title": "All Access Guide",
+      "type": "product_doc",
+      "format": "MD",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2025-08-01",
+      "sha256": "c629af5b1c8979467c9f8b1bdadb94a0c6b243235801beea75745ed5b452523d",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "all_catalog",
+      "filename": "all_catalog.txt",
+      "relpath": "corpus/all_catalog.txt",
+      "title": "All Catalog Catalog",
+      "type": "catalog",
+      "format": "TXT",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2025-12-01",
+      "sha256": "ee4135230648260ba93ae9f43b6d46524b7b4e94c4247b93f9aef7f45b6bdd86",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "all_exports",
+      "filename": "all_exports.pdf",
+      "relpath": "corpus/all_exports.pdf",
+      "title": "All Exports Guide",
+      "type": "product_doc",
+      "format": "PDF",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2026-04-01",
+      "sha256": "bc91664f88ca292bdbc20d35a152322dcb07b5b0d1a14ec00db06bf06d9f5ea3",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "all_integration",
+      "filename": "all_integration.pdf",
+      "relpath": "corpus/all_integration.pdf",
+      "title": "All Integration Guide",
+      "type": "product_doc",
+      "format": "PDF",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2025-12-01",
+      "sha256": "968f29b602fb4444909551dd9ac0837db9febd2e3b780fd112eaf1f8fb39c519",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "all_onboarding",
+      "filename": "all_onboarding.html",
+      "relpath": "corpus/all_onboarding.html",
+      "title": "All Onboarding Guide",
+      "type": "guide",
+      "format": "HTML",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2026-04-01",
+      "sha256": "d8a3dfa7a5163710949628281877ba86601eb529908c5fa21a33822ebed51582",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "all_renewal",
+      "filename": "all_renewal.html",
+      "relpath": "corpus/all_renewal.html",
+      "title": "All Renewal FAQ",
+      "type": "faq",
+      "format": "HTML",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2025-12-01",
+      "sha256": "92f28affc992320bdc5a4fadbaee5f405d31e7318d4e752cc7a28604936d4933",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "all_security",
+      "filename": "all_security.md",
+      "relpath": "corpus/all_security.md",
+      "title": "All Security Guide",
+      "type": "internal_policy",
+      "format": "MD",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2025-12-01",
+      "sha256": "0fe27c5c099edf7c2f9236eca878b0b5e94d435cced541b1950b0d54a0542831",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "all_training",
+      "filename": "all_training.txt",
+      "relpath": "corpus/all_training.txt",
+      "title": "All Training Guide",
+      "type": "training",
+      "format": "TXT",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2026-04-01",
+      "sha256": "07907eea0fbb98530b795330b461a27a234c9edae5014ae2a5be2dcc4e940e87",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "all_troubleshooting",
+      "filename": "all_troubleshooting.pdf",
+      "relpath": "corpus/all_troubleshooting.pdf",
+      "title": "All Troubleshooting Guide",
+      "type": "troubleshooting_guide",
+      "format": "PDF",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2025-08-01",
+      "sha256": "cb7cf775e3eac54a0a87e59deadb0ecbfcd326173780d52cb4f7cb76a94bf773",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "all_usage",
+      "filename": "all_usage.html",
+      "relpath": "corpus/all_usage.html",
+      "title": "All Usage Guide",
+      "type": "product_doc",
+      "format": "HTML",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2025-08-01",
+      "sha256": "9aa5c422efb81d3287c9d6bc511437b27317e942235223e2d7e4ba130dc38e59",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_access",
+      "filename": "analytics_suite_access.html",
+      "relpath": "corpus/analytics_suite_access.html",
+      "title": "Analytics Suite Access Guide",
+      "type": "product_doc",
+      "format": "HTML",
+      "product": "Analytics Suite",
+      "version": "1.2",
+      "effective_date": "2026-07-01",
+      "sha256": "183ef3c3e51f03065c5bfea50f607b028c86340dfc6fb427098f9004dd5a7e56",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_catalog",
+      "filename": "analytics_suite_catalog.md",
+      "relpath": "corpus/analytics_suite_catalog.md",
+      "title": "Analytics Suite Catalog Catalog",
+      "type": "catalog",
+      "format": "MD",
+      "product": "Analytics Suite",
+      "version": "1.2",
+      "effective_date": "2025-11-01",
+      "sha256": "07f8cf80f1edd24bdb7ac6aebe0a25b417dc7d37e9316405e6c319a932d64c81",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_glossary",
+      "filename": "analytics_suite_glossary.txt",
+      "relpath": "corpus/analytics_suite_glossary.txt",
+      "title": "Analytics Suite Glossary Glossary",
+      "type": "glossary",
+      "format": "TXT",
+      "product": "Analytics Suite",
+      "version": "2.0",
+      "effective_date": "2025-08-01",
+      "sha256": "41e89a3b99737ed7c89a3303a2fcc481fac9085f56556842fb49764f0ff4c1c6",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_incident",
+      "filename": "analytics_suite_incident.md",
+      "relpath": "corpus/analytics_suite_incident.md",
+      "title": "Analytics Suite Incident Guide",
+      "type": "runbook",
+      "format": "MD",
+      "product": "Analytics Suite",
+      "version": "2.0",
+      "effective_date": "2026-04-01",
+      "sha256": "d5d69a2977415c7435848a053d018623d9941c3cf965280132c50f5b3a69c3c5",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_onboarding",
+      "filename": "analytics_suite_onboarding.html",
+      "relpath": "corpus/analytics_suite_onboarding.html",
+      "title": "Analytics Suite Onboarding Guide",
+      "type": "guide",
+      "format": "HTML",
+      "product": "Analytics Suite",
+      "version": "1.2",
+      "effective_date": "2025-03-01",
+      "sha256": "a23ebbde4db2eb508092b1acd70dd57c4ef82c93895f2524a42be8ccfbff8ba1",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_renewal",
+      "filename": "analytics_suite_renewal.pdf",
+      "relpath": "corpus/analytics_suite_renewal.pdf",
+      "title": "Analytics Suite Renewal FAQ",
+      "type": "faq",
+      "format": "PDF",
+      "product": "Analytics Suite",
+      "version": "1.2",
+      "effective_date": "2025-11-01",
+      "sha256": "fb1da95e3688b1ac6bf5d987d859197fe910ad0e6043a2642435d8e08427ab8a",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "analytics_suite_security",
+      "filename": "analytics_suite_security.html",
+      "relpath": "corpus/analytics_suite_security.html",
+      "title": "Analytics Suite Security Guide",
+      "type": "internal_policy",
+      "format": "HTML",
+      "product": "Analytics Suite",
+      "version": "1.2",
+      "effective_date": "2025-11-01",
+      "sha256": "0b9587f85e73b59c114643b58f5174dc80439eeb66121ec61fe084fb99e139db",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_training",
+      "filename": "analytics_suite_training.txt",
+      "relpath": "corpus/analytics_suite_training.txt",
+      "title": "Analytics Suite Training Guide",
+      "type": "training",
+      "format": "TXT",
+      "product": "Analytics Suite",
+      "version": "1.2",
+      "effective_date": "2025-03-01",
+      "sha256": "5a3e3e7664d67e786fd5ee697764dddc4a367e113df0ff171cf62d189ee6f976",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_troubleshooting",
+      "filename": "analytics_suite_troubleshooting.txt",
+      "relpath": "corpus/analytics_suite_troubleshooting.txt",
+      "title": "Analytics Suite Troubleshooting Guide",
+      "type": "troubleshooting_guide",
+      "format": "TXT",
+      "product": "Analytics Suite",
+      "version": "1.2",
+      "effective_date": "2026-07-01",
+      "sha256": "ad068825be11b41bf6f819f897c730d921c28cb08c3d4ae48633b206f1cedd2b",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "analytics_suite_usage",
+      "filename": "analytics_suite_usage.pdf",
+      "relpath": "corpus/analytics_suite_usage.pdf",
+      "title": "Analytics Suite Usage Guide",
+      "type": "product_doc",
+      "format": "PDF",
+      "product": "Analytics Suite",
+      "version": "1.2",
+      "effective_date": "2026-07-01",
+      "sha256": "eab7204fa940daab991a0ef465ba0728cffa5f1b402326a21c1f031b3899cd35",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "analytics_suite_v2",
+      "filename": "analytics_suite_v2.md",
+      "relpath": "corpus/analytics_suite_v2.md",
+      "title": "Analytics Suite 2.0 Product Guide",
+      "type": "product_doc",
+      "format": "MD",
+      "product": "Analytics Suite",
+      "version": "2.0",
+      "effective_date": "2026-07-01",
+      "sha256": "6742a4bf0506ef9349188ace0d7ca4b8a917c8f063667f4664826090798849da",
+      "headings": [
+        "Overview",
+        "Launch"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "billing_access",
+      "filename": "billing_access.pdf",
+      "relpath": "corpus/billing_access.pdf",
+      "title": "Billing Access Guide",
+      "type": "product_doc",
+      "format": "PDF",
+      "product": "Billing",
+      "version": "1.1",
+      "effective_date": "2025-06-01",
+      "sha256": "7b58150646aee136f45faae6e45e579c2f495521156fc417822af2a83c538753",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "billing_exports",
+      "filename": "billing_exports.txt",
+      "relpath": "corpus/billing_exports.txt",
+      "title": "Billing Exports Guide",
+      "type": "product_doc",
+      "format": "TXT",
+      "product": "Billing",
+      "version": "1.1",
+      "effective_date": "2025-02-01",
+      "sha256": "e41849d4d5f1788a9ab1ca3cd5d774076b37fde27f779ca6c64cbd7da865ca37",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "billing_glossary",
+      "filename": "billing_glossary.html",
+      "relpath": "corpus/billing_glossary.html",
+      "title": "Billing Glossary Glossary",
+      "type": "glossary",
+      "format": "HTML",
+      "product": "Billing",
+      "version": "1.1",
+      "effective_date": "2025-06-01",
+      "sha256": "ee2b2dd6faac9128f9ccc02e969eb1981f038c8b778bf9fae6c859036112d04b",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "billing_incident",
+      "filename": "billing_incident.html",
+      "relpath": "corpus/billing_incident.html",
+      "title": "Billing Incident Guide",
+      "type": "runbook",
+      "format": "HTML",
+      "product": "Billing",
+      "version": "1.1",
+      "effective_date": "2025-02-01",
+      "sha256": "862b3844ac162792c16e655fd28eba964aafcf828e27940e40cb14183d70a1b7",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "billing_integration",
+      "filename": "billing_integration.txt",
+      "relpath": "corpus/billing_integration.txt",
+      "title": "Billing Integration Guide",
+      "type": "product_doc",
+      "format": "TXT",
+      "product": "Billing",
+      "version": "1.1",
+      "effective_date": "2026-04-01",
+      "sha256": "854a245723a0b92465e456b4f6fbdd757bcfd12c5904ac929813949b07d50774",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "billing_onboarding",
+      "filename": "billing_onboarding.pdf",
+      "relpath": "corpus/billing_onboarding.pdf",
+      "title": "Billing Onboarding Guide",
+      "type": "guide",
+      "format": "PDF",
+      "product": "Billing",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "sha256": "4c4203450efca4c94199940d0a1b8e5053e6a3401bbbdf0f6955f8408e47fb77",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "billing_renewal",
+      "filename": "billing_renewal.txt",
+      "relpath": "corpus/billing_renewal.txt",
+      "title": "Billing Renewal FAQ",
+      "type": "faq",
+      "format": "TXT",
+      "product": "Billing",
+      "version": "1.0",
+      "effective_date": "2025-09-01",
+      "sha256": "8796c9872bd273ff94c1b2d201e9529f5ef3fedcad9214df385bac1cf173249b",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "billing_security",
+      "filename": "billing_security.html",
+      "relpath": "corpus/billing_security.html",
+      "title": "Billing Security Guide",
+      "type": "internal_policy",
+      "format": "HTML",
+      "product": "Billing",
+      "version": "1.1",
+      "effective_date": "2026-04-01",
+      "sha256": "9910525678d087d2c47399259bb220a940f19f1e02c3543cfee45810f9b59c3b",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "billing_usage",
+      "filename": "billing_usage.txt",
+      "relpath": "corpus/billing_usage.txt",
+      "title": "Billing Usage Guide",
+      "type": "product_doc",
+      "format": "TXT",
+      "product": "Billing",
+      "version": "1.0",
+      "effective_date": "2025-05-01",
+      "sha256": "2b9ef5e612fa87b2a9f245dd9c31ef14cdb4d49e4952d3b677e7f8a63d3478d1",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "channel_guide",
+      "filename": "channel_guide.txt",
+      "relpath": "corpus/channel_guide.txt",
+      "title": "Sales Channel Guide",
+      "type": "product_doc",
+      "format": "TXT",
+      "product": "All",
+      "version": "1.0",
+      "effective_date": "2025-01-01",
+      "sha256": "faa4eeae0866eeac402b8e8ddb5874f7f79ad33c88e316e387f10d905f6aec4b",
+      "headings": [
+        "Overview",
+        "Channels"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "core_access",
+      "filename": "core_access.pdf",
+      "relpath": "corpus/core_access.pdf",
+      "title": "Core Access Guide",
+      "type": "product_doc",
+      "format": "PDF",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2025-05-01",
+      "sha256": "f009ffcca415d0b57655498bb4bb67bc325c9cbe72fe19950afc3ca444a6307f",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "core_catalog",
+      "filename": "core_catalog.html",
+      "relpath": "corpus/core_catalog.html",
+      "title": "Core Catalog Catalog",
+      "type": "catalog",
+      "format": "HTML",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2025-09-01",
+      "sha256": "d4aa40887c432afc441f88714877dede9d0cb5b8ef061e12dd436551c1d9f7fb",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "core_exports",
+      "filename": "core_exports.txt",
+      "relpath": "corpus/core_exports.txt",
+      "title": "Core Exports Guide",
+      "type": "product_doc",
+      "format": "TXT",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "sha256": "80b13947cb8fd2ea090f6d08ce4bd077bbf30e9ba25f50d68ecf664a619d447b",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "core_glossary",
+      "filename": "core_glossary.html",
+      "relpath": "corpus/core_glossary.html",
+      "title": "Core Glossary Glossary",
+      "type": "glossary",
+      "format": "HTML",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2025-05-01",
+      "sha256": "181cc365208f55c93f799ad725dc40764c036c74d514becfc9c398e9aa6b29c5",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "core_incident",
+      "filename": "core_incident.html",
+      "relpath": "corpus/core_incident.html",
+      "title": "Core Incident Guide",
+      "type": "runbook",
+      "format": "HTML",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "sha256": "c1b28e28c409c98fd3bd8c9b136f93d35316f0480d63da7df42488aeaffedc28",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "core_integration",
+      "filename": "core_integration.md",
+      "relpath": "corpus/core_integration.md",
+      "title": "Core Integration Guide",
+      "type": "product_doc",
+      "format": "MD",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2025-09-01",
+      "sha256": "25a8f7db916c9f619a16cecdaf1564465cc5100aabb2400081f204f0a64a0cea",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "core_platform_v1",
+      "filename": "core_platform_v1.txt",
+      "relpath": "corpus/core_platform_v1.txt",
+      "title": "Core Platform v1.0 Guide",
+      "type": "product_doc",
+      "format": "TXT",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2025-01-01",
+      "sha256": "a59784cd6193013d8d2bcc37ee4005af0afc92dd23b7d252d934db9b40f5b10e",
+      "headings": [
+        "Overview",
+        "Access"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "core_security",
+      "filename": "core_security.pdf",
+      "relpath": "corpus/core_security.pdf",
+      "title": "Core Security Guide",
+      "type": "internal_policy",
+      "format": "PDF",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2025-09-01",
+      "sha256": "dc3e86d5464d83d3b23edb6455ea3e44b8f2caf2a23497300281839efee5f910",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "core_training",
+      "filename": "core_training.html",
+      "relpath": "corpus/core_training.html",
+      "title": "Core Training Guide",
+      "type": "training",
+      "format": "HTML",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "sha256": "32da46be968046a19d8f7203471ba20fccc2f90480d2b24b4cb40585c679f35a",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "core_troubleshooting",
+      "filename": "core_troubleshooting.md",
+      "relpath": "corpus/core_troubleshooting.md",
+      "title": "Core Troubleshooting Guide",
+      "type": "troubleshooting_guide",
+      "format": "MD",
+      "product": "Core",
+      "version": "1.0",
+      "effective_date": "2025-05-01",
+      "sha256": "a0f3b8672f663af5b6f920508568c6a0e3e899606eb48d4263f25549795322e9",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "data_quality_policy",
+      "filename": "data_quality_policy.md",
+      "relpath": "corpus/data_quality_policy.md",
+      "title": "Data Quality Policy",
+      "type": "internal_policy",
+      "format": "MD",
+      "product": "All",
+      "version": "1.0",
+      "effective_date": "2025-01-01",
+      "sha256": "420b3f60021a953feae1db97dbb121c9266a04fea9adb16c71b944bf4fa6551f",
+      "headings": [
+        "Overview",
+        "Data Hygiene"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "dd_orders",
+      "filename": "dd_orders.md",
+      "relpath": "corpus/dd_orders.md",
+      "title": "Data Dictionary: Orders",
+      "type": "data_dictionary",
+      "format": "MD",
+      "product": "All",
+      "version": "1.0",
+      "effective_date": "2025-01-01",
+      "sha256": "026ec3cbc30367331ef49811ee45ee3cc652dcd2feabf216013525229a783ad6",
+      "headings": [
+        "Overview",
+        "Orders"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "faq_billing",
+      "filename": "faq_billing.md",
+      "relpath": "corpus/faq_billing.md",
+      "title": "Billing FAQ",
+      "type": "faq",
+      "format": "MD",
+      "product": "Billing",
+      "version": "1.0",
+      "effective_date": "2025-01-01",
+      "sha256": "994b308dbd9167ea65034ee0adcf3eba0ff2971a15d6ca7d0bd11cec0297b5c1",
+      "headings": [
+        "Overview",
+        "Refunds"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "metric_definitions_v1",
+      "filename": "metric_definitions_v1.pdf",
+      "relpath": "corpus/metric_definitions_v1.pdf",
+      "title": "Metric Definitions v1.0",
+      "type": "metric_definition",
+      "format": "PDF",
+      "product": "All",
+      "version": "1.0",
+      "effective_date": "2025-01-01",
+      "sha256": "0202ce82dec58b9f3b63cf2e63c1ebc64f0ae4f5dca9fe965585a38d4b6eaba8",
+      "headings": [
+        "Gross Bookings",
+        "Net Revenue"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Gross Bookings"
+        },
+        {
+          "page": 2,
+          "section": "Net Revenue"
+        }
+      ]
+    },
+    {
+      "doc_id": "metric_definitions_v2",
+      "filename": "metric_definitions_v2.pdf",
+      "relpath": "corpus/metric_definitions_v2.pdf",
+      "title": "Metric Definitions v2.0",
+      "type": "metric_definition",
+      "format": "PDF",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2026-04-01",
+      "sha256": "02baf7f44fb72a6defbdb22614ecdd7b464a1967109579bd0226dac2b3ab565a",
+      "headings": [
+        "Gross Bookings",
+        "Net Revenue",
+        "FX Conversion",
+        "Active Customers"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Gross Bookings"
+        },
+        {
+          "page": 2,
+          "section": "Net Revenue"
+        },
+        {
+          "page": 3,
+          "section": "FX Conversion"
+        },
+        {
+          "page": 4,
+          "section": "Active Customers"
+        }
+      ]
+    },
+    {
+      "doc_id": "pricing_policy_emea_v2",
+      "filename": "pricing_policy_emea_v2.html",
+      "relpath": "corpus/pricing_policy_emea_v2.html",
+      "title": "EMEA Pricing Policy v2.0",
+      "type": "internal_policy",
+      "format": "HTML",
+      "product": "All",
+      "version": "2.0",
+      "effective_date": "2026-04-01",
+      "sha256": "da92703ac1c68d1818b857b26936b45ba32402092866cf98b28b67ee4420011e",
+      "headings": [
+        "Overview",
+        "Policy Change"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "release_notes_2026q3",
+      "filename": "release_notes_2026q3.txt",
+      "relpath": "corpus/release_notes_2026q3.txt",
+      "title": "Release Notes 2026-Q3",
+      "type": "release_notes",
+      "format": "TXT",
+      "product": "All",
+      "version": "2026-Q3",
+      "effective_date": "2026-07-01",
+      "sha256": "4c5d40618791bd88ce69240063fb7e69726578b34588bccbb0a89a3264f7dacb",
+      "headings": [
+        "Overview",
+        "Q3 Release"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "support_catalog",
+      "filename": "support_catalog.md",
+      "relpath": "corpus/support_catalog.md",
+      "title": "Support Catalog Catalog",
+      "type": "catalog",
+      "format": "MD",
+      "product": "Support",
+      "version": "1.1",
+      "effective_date": "2026-04-01",
+      "sha256": "0c0c34309b3f639a9a4feca71de768b92346dca8b91fa5b1a612fa0c21ff0ab2",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "support_exports",
+      "filename": "support_exports.pdf",
+      "relpath": "corpus/support_exports.pdf",
+      "title": "Support Exports Guide",
+      "type": "product_doc",
+      "format": "PDF",
+      "product": "Support",
+      "version": "1.2",
+      "effective_date": "2025-03-01",
+      "sha256": "2e8a11ed1ad4368d648592137181eacc4afa39df8180c054cbcc0da902cd3b9b",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "support_glossary",
+      "filename": "support_glossary.md",
+      "relpath": "corpus/support_glossary.md",
+      "title": "Support Glossary Glossary",
+      "type": "glossary",
+      "format": "MD",
+      "product": "Support",
+      "version": "1.2",
+      "effective_date": "2026-07-01",
+      "sha256": "b8d4af6126ec6572d1dc82839e1e18ffb9a38295ddd2c967694abe883baa67a5",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "support_incident",
+      "filename": "support_incident.md",
+      "relpath": "corpus/support_incident.md",
+      "title": "Support Incident Guide",
+      "type": "runbook",
+      "format": "MD",
+      "product": "Support",
+      "version": "1.2",
+      "effective_date": "2025-03-01",
+      "sha256": "fcaa5981330855471689148896e9c453b9e730323b8ab31c9731983f37da7731",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "support_integration",
+      "filename": "support_integration.txt",
+      "relpath": "corpus/support_integration.txt",
+      "title": "Support Integration Guide",
+      "type": "product_doc",
+      "format": "TXT",
+      "product": "Support",
+      "version": "1.2",
+      "effective_date": "2025-11-01",
+      "sha256": "9a1a810e719777a04e023cd15cafac9605d0e8833539ad119a456d43cc99a598",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "support_onboarding",
+      "filename": "support_onboarding.pdf",
+      "relpath": "corpus/support_onboarding.pdf",
+      "title": "Support Onboarding Guide",
+      "type": "guide",
+      "format": "PDF",
+      "product": "Support",
+      "version": "1.1",
+      "effective_date": "2025-02-01",
+      "sha256": "bcac6531789175762e70a7644ab3e5b194a94b19cf491969fcd29bfd02ad02f7",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "support_renewal",
+      "filename": "support_renewal.pdf",
+      "relpath": "corpus/support_renewal.pdf",
+      "title": "Support Renewal FAQ",
+      "type": "faq",
+      "format": "PDF",
+      "product": "Support",
+      "version": "1.1",
+      "effective_date": "2026-04-01",
+      "sha256": "dded751a440b69259d47701792b22469287e7a409f3d9607a08d6b54a95ae047",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Overview"
+        },
+        {
+          "page": 2,
+          "section": "Procedure"
+        }
+      ]
+    },
+    {
+      "doc_id": "support_sla_v2",
+      "filename": "support_sla_v2.pdf",
+      "relpath": "corpus/support_sla_v2.pdf",
+      "title": "Support SLA v2.0",
+      "type": "internal_policy",
+      "format": "PDF",
+      "product": "Support",
+      "version": "2.0",
+      "effective_date": "2026-04-01",
+      "sha256": "62b9b16860b63e2fc032615423a1f3f0ccfb20f3b8efc0036b689a6de37abaa6",
+      "headings": [
+        "Scope",
+        "Response SLA"
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "section": "Scope"
+        },
+        {
+          "page": 2,
+          "section": "Response SLA"
+        }
+      ]
+    },
+    {
+      "doc_id": "support_training",
+      "filename": "support_training.md",
+      "relpath": "corpus/support_training.md",
+      "title": "Support Training Guide",
+      "type": "training",
+      "format": "MD",
+      "product": "Support",
+      "version": "1.1",
+      "effective_date": "2025-02-01",
+      "sha256": "bf04158267776b794f4b18acd924b56ffff6c3f48805494473ebeb0e116dbc06",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "support_troubleshooting",
+      "filename": "support_troubleshooting.md",
+      "relpath": "corpus/support_troubleshooting.md",
+      "title": "Support Troubleshooting Guide",
+      "type": "troubleshooting_guide",
+      "format": "MD",
+      "product": "Support",
+      "version": "1.1",
+      "effective_date": "2025-06-01",
+      "sha256": "518af83af492003b1baf411620308e92249b5b03e083e7c053e474566a20f1c7",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "support_usage",
+      "filename": "support_usage.txt",
+      "relpath": "corpus/support_usage.txt",
+      "title": "Support Usage Guide",
+      "type": "product_doc",
+      "format": "TXT",
+      "product": "Support",
+      "version": "1.1",
+      "effective_date": "2025-06-01",
+      "sha256": "da6672d15500dfc5f9e0f677a67efe5008c3375aa67995d43b80c72211cf2287",
+      "headings": [
+        "Overview",
+        "Procedure"
+      ],
+      "pages": []
+    },
+    {
+      "doc_id": "wiki_escalation_process",
+      "filename": "wiki_escalation_process.html",
+      "relpath": "corpus/wiki_escalation_process.html",
+      "title": "Wiki: Escalation Process",
+      "type": "wiki_export",
+      "format": "HTML",
+      "product": "Support",
+      "version": "1.0",
+      "effective_date": "2025-01-01",
+      "sha256": "77528faa807254edeb4c5d1768293e171b2284f08a97055cc0eb90b36d1c9736",
+      "headings": [
+        "Overview",
+        "Escalation"
+      ],
+      "pages": []
+    }
+  ]
+}

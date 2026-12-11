@@ -1,0 +1,20 @@
+Core Exports Guide
+Type: product_doc | Product: Core | Version: 1.0 | Effective: 2026-01-01
+
+== Overview ==
+
+This document explains how to export data from Core. Exports let administrators move information into spreadsheets or other approved tools.
+
+Each export contains only the records the requesting user is allowed to see. Large exports are prepared in the background and delivered as a download link.
+
+Exported files should be stored according to the data handling rules of the customer's organisation.
+
+== Procedure ==
+
+Step 1. Open the workspace settings and choose the workspace you want to export.
+
+Step 2. Select the columns and date range to include.
+
+Step 3. Start the export and wait for the notification that the file is ready.
+
+Step 4. Download the file from the link within seven days; expired links must be requested again.

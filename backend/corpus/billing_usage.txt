@@ -1,0 +1,20 @@
+Billing Usage Guide
+Type: product_doc | Product: Billing | Version: 1.0 | Effective: 2025-05-01
+
+== Overview ==
+
+This document explains how to read Billing usage reports. Usage reports show how many invoices were active during each month.
+
+Usage data is refreshed once a day. The current day is shown as incomplete until the refresh finishes.
+
+Administrators use usage reports to plan training and renewal discussions.
+
+== Procedure ==
+
+Step 1. Open the usage report in the Billing console.
+
+Step 2. Choose the month range and, if needed, filter by team.
+
+Step 3. Compare active invoices with purchased capacity.
+
+Step 4. Export the report when it needs to be shared with the account team.

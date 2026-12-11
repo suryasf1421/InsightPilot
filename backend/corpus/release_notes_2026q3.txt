@@ -1,0 +1,14 @@
+Release Notes 2026-Q3
+Type: release_notes | Product: All | Version: 2026-Q3 | Effective: 2026-07-01
+
+== Overview ==
+
+These release notes summarise changes shipped to all products during the third quarter of 2026.
+
+Administrators can review the change log from the workspace settings page.
+
+== Q3 Release ==
+
+Q3 Release: analytics export was added. Exports are available in CSV format. PDF export is not supported in this release.
+
+Exported files use UTF-8 encoding with a header row and comma separators.

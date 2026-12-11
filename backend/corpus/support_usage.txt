@@ -1,0 +1,20 @@
+Support Usage Guide
+Type: product_doc | Product: Support | Version: 1.1 | Effective: 2025-06-01
+
+== Overview ==
+
+This document explains how to read Support usage reports. Usage reports show how many tickets were active during each month.
+
+Usage data is refreshed once a day. The current day is shown as incomplete until the refresh finishes.
+
+Administrators use usage reports to plan training and renewal discussions.
+
+== Procedure ==
+
+Step 1. Open the usage report in the support portal.
+
+Step 2. Choose the month range and, if needed, filter by team.
+
+Step 3. Compare active tickets with purchased capacity.
+
+Step 4. Export the report when it needs to be shared with the account team.

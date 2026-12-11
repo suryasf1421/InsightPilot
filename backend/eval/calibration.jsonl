@@ -1,0 +1,14 @@
+{"expected_doc_prefix": "billing_onboarding", "id": "CAL01", "positive": true, "question": "What does Step 1 of Billing onboarding ask administrators to confirm?"}
+{"expected_doc_prefix": null, "id": "CAL02", "positive": true, "question": "How often are inactive accounts disabled under the security policy?"}
+{"expected_doc_prefix": "channel_guide", "id": "CAL03", "positive": true, "question": "What do partner orders mean in the channel guide?"}
+{"expected_doc_prefix": "support_sla_v2", "id": "CAL04", "positive": true, "question": "What is the first response commitment for P3 requests?"}
+{"expected_doc_prefix": null, "id": "CAL05", "positive": true, "question": "How long are export download links valid?"}
+{"expected_doc_prefix": "core_platform_v1", "id": "CAL06", "positive": true, "question": "Which role is read-only in Core?"}
+{"expected_doc_prefix": null, "id": "CAL07", "positive": true, "question": "When do edition changes take effect?"}
+{"expected_doc_prefix": "metric_definitions_v2", "id": "CAL08", "positive": true, "question": "How is a missing FX factor handled?"}
+{"expected_doc_prefix": null, "id": "CAL09", "positive": false, "question": "What is the stock price today?"}
+{"expected_doc_prefix": null, "id": "CAL10", "positive": false, "question": "Who won the football match yesterday?"}
+{"expected_doc_prefix": null, "id": "CAL11", "positive": false, "question": "What is the parking policy at headquarters?"}
+{"expected_doc_prefix": null, "id": "CAL12", "positive": false, "question": "How many vacation days do engineers get?"}
+{"expected_doc_prefix": null, "id": "CAL13", "positive": false, "question": "What is the cafeteria menu on Friday?"}
+{"expected_doc_prefix": null, "id": "CAL14", "positive": false, "question": "What is the recipe for lasagne?"}

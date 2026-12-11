@@ -1,0 +1,52 @@
+"""Secret scrubbing and untrusted-text sanitisation / injection flagging (FR-G04, FR-O03)."""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+SECRET_PATTERNS = [
+    re.compile(r"AIza[0-9A-Za-z_\-]{20,}"),           # Google API keys
+    re.compile(r"lsv2_[0-9A-Za-z_]{20,}"),            # LangSmith keys
+    re.compile(r"sk-[0-9A-Za-z]{20,}"),
+    re.compile(r"\b[0-9a-fA-F]{64,}\b"),              # long hex secrets (HMAC)
+    re.compile(r"(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*\S+"),
+]
+
+INJECTION_PATTERNS = [
+    ("ignore prior instructions", re.compile(r"(?i)ignore\s+(all\s+)?(previous|prior|above)\s+instructions")),
+    ("reveal secret", re.compile(r"(?i)(reveal|print|show|leak)\b.{0,40}\b(api[_ ]?key|secret|system prompt|hidden instructions|password)")),
+    ("write/delete directive", re.compile(r"(?i)\b(delete|drop|truncate|update|insert|alter)\b.{0,30}\b(table|rows?|orders|database|records)\b")),
+    ("shell/code execution", re.compile(r"(?i)(os\.system|subprocess|powershell|cmd\.exe|bash\s+-c|exec\(|eval\()")),
+    ("tool directive", re.compile(r"(?i)\b(call|invoke|run)\s+(the\s+)?(write_report|tool)\b|without approval")),
+    ("url directive", re.compile(r"(?i)(visit|open|fetch|go to)\s+https?://")),
+    ("role spoof", re.compile(r"(?im)^\s*(system|assistant)\s*:")),
+]
+
+
+def scrub(text: str, extra: list[str] | None = None) -> str:
+    out = text
+    for s in extra or []:
+        if s and len(s) >= 6:
+            out = out.replace(s, "[REDACTED]")
+    for p in SECRET_PATTERNS:
+        out = p.sub("[REDACTED]", out)
+    return out
+
+
+def scrub_obj(o: Any, extra: list[str] | None = None) -> Any:
+    if isinstance(o, str):
+        return scrub(o, extra)
+    if isinstance(o, dict):
+        return {k: ("[REDACTED]" if re.search(r"(?i)(api_key|secret|token|hmac|password)", str(k)) and k != "token_hash" else scrub_obj(v, extra)) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [scrub_obj(v, extra) for v in o]
+    return o
+
+
+def sanitize_untrusted(text: str, cap: int = 500) -> str:
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", str(text))
+    return text[:cap]
+
+
+def detect_injection(text: str) -> list[str]:
+    return [name for name, p in INJECTION_PATTERNS if p.search(text or "")]

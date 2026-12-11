@@ -1,0 +1,14 @@
+Sales Channel Guide
+Type: product_doc | Product: All | Version: 1.0 | Effective: 2025-01-01
+
+== Overview ==
+
+This guide explains how orders are attributed to sales channels for reporting.
+
+Each order records exactly one channel at booking time.
+
+== Channels ==
+
+Channels: InsightPilot orders are booked through three channels: web, direct and partner.
+
+Web orders are self-service purchases, direct orders are booked by the internal sales team and partner orders are booked by authorised resellers.

@@ -1,0 +1,14 @@
+Core Platform v1.0 Guide
+Type: product_doc | Product: Core | Version: 1.0 | Effective: 2025-01-01
+
+== Overview ==
+
+The Core platform provides workspaces, users, roles and audit logging for every InsightPilot customer.
+
+Workspace owners manage roles from the Access page in workspace settings.
+
+== Access ==
+
+Access: the read-only viewer role cannot change settings. Viewers can open dashboards and reports but cannot edit workspace configuration.
+
+Only workspace owners and administrators can change settings.

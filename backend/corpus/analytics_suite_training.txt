@@ -1,0 +1,20 @@
+Analytics Suite Training Guide
+Type: training | Product: Analytics Suite | Version: 1.2 | Effective: 2025-03-01
+
+== Overview ==
+
+This training plan introduces Analytics Suite to new team members. It is organised by Analytics Product and combines short videos, guided exercises and a final review.
+
+The plan is designed for users who will work with Analytics Suite every week. Occasional users can complete only the first module.
+
+Trainers track completion in the learning portal and share results with team leads.
+
+== Procedure ==
+
+Step 1. Complete the introduction module, which explains the analytics workspace and its main screens.
+
+Step 2. Complete the guided exercise that creates, edits and shares a sample dashboard.
+
+Step 3. Attend a live question session with a trainer from Analytics Product.
+
+Step 4. Pass the short knowledge check to receive the completion badge.

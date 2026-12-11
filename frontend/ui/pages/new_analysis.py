@@ -1,0 +1,96 @@
+"""Start an analysis run (FR-A01..A04, mock screen 4)."""
+from __future__ import annotations
+
+import streamlit as st
+
+from ui.client import ApiErr, api
+from ui.components.shell import esc, header, md, safe_get, show_error, topbar
+
+topbar([("Analysis", None), ("New analysis", None)])
+ss = st.session_state
+ss.setdefault("na_objective", "Which regions grew fastest last quarter and what drove it?")
+ss.setdefault("na_dataset", None)
+# A widget's state can't be changed after the widget renders in the same run, so
+# the upload handler stashes the new id here and it is applied before the radio.
+if "_na_dataset_next" in ss:
+    ss.na_dataset = ss.pop("_na_dataset_next")
+EXAMPLES = ["Why did EMEA drop in Q2 2026?", "LATAM Q4 2025 net revenue in USD", "ANZ channel mix in 2026"]
+
+header("New analysis", "The agent reads your data, never changes it, and asks before saving a report.")
+cfg = safe_get("/config", {}) or {}
+datasets = (safe_get("/datasets", {"items": []}, limit=50) or {}).get("items", [])
+if ss.na_dataset is None and datasets:
+    ss.na_dataset = next((d["dataset_id"] for d in datasets if d["kind"] == "bundled"), datasets[0]["dataset_id"])
+
+_, mid, _ = st.columns([0.6, 4, 0.6])
+with mid:
+    with st.container(border=True, key="na_card"):
+        md('<div class="ip-cardtitle" style="font-size:1.2rem">Objective</div>')
+        st.text_area("Objective", key="na_objective", height=110, max_chars=2000, label_visibility="collapsed")
+        ex = st.columns([1.15, 1.3, 1.05, 0.6])
+        for i, e in enumerate(EXAMPLES):
+            with ex[i]:
+                st.button(e, key=f"na_ex_{i}", type="tertiary", on_click=ss.__setitem__, args=("na_objective", e))
+        md('<hr class="ip-hr2"/>')
+        md('<div class="ip-cardtitle" style="font-size:1.2rem">Dataset</div>')
+        d1, d2 = st.columns(2)
+        with d1:
+            box = st.container(key="na_ds")
+            if datasets:
+                def _label(dsid: str) -> str:
+                    d = next(x for x in datasets if x["dataset_id"] == dsid)
+                    return f"{d['display_name']} · {len(d.get('tables') or d.get('row_counts') or {})} tables"
+                ids = [d["dataset_id"] for d in datasets]
+                box.radio("Dataset", ids, key="na_dataset", format_func=_label, label_visibility="collapsed")
+            else:
+                st.warning("No dataset is registered. Run the seed script first.")
+            md('<div class="ip-sub" style="font-size:.95rem">🔒 Opened read-only</div>')
+        with d2:
+            with st.popover("Upload CSV", icon=":material/upload:", use_container_width=True):
+                up = st.file_uploader("CSV files or a SQLite database", type=["csv", "db", "sqlite"], accept_multiple_files=True, key="na_upload")
+                st.caption("CSV: UTF-8, header row, up to 50 MB and 500,000 rows per file. Uploaded data is stored as a new read-only snapshot.")
+                if up and st.button("Validate and add", type="primary"):
+                    try:
+                        ds = api().upload("/datasets", [(f.name, f.getvalue()) for f in up])
+                        ss["_na_dataset_next"] = ds["dataset_id"]
+                        st.success(f"Added {ds['display_name']}")
+                        for n in (ds.get("validation_summary") or {}).get("notes", []):
+                            st.caption(n)
+                        st.rerun()
+                    except ApiErr as e:
+                        show_error(e)
+        md('<hr class="ip-hr2"/>')
+        md('<div class="ip-cardtitle" style="font-size:1.2rem">Limits</div>')
+        l1, l2, l3, l4, l5 = st.columns([0.9, 1.2, 0.5, 0.9, 1.2], vertical_alignment="center")
+        l1.markdown("Token budget")
+        budget = l2.number_input("Token budget", 1000, 60000, int(cfg.get("token_budget", 60000)), step=1000, label_visibility="collapsed")
+        l3.markdown("est.")
+        l4.markdown("Max steps")
+        steps = l5.number_input("Max steps", 1, 15, int(cfg.get("max_steps", 15)), step=1, label_visibility="collapsed")
+        md('<div class="ip-sub" style="font-size:.95rem">The run summarises and stops at 85% of the budget.</div>')
+        md('<hr class="ip-hr2"/>')
+        a1, a2 = st.columns([1, 4], vertical_alignment="center")
+        a1.markdown("**Approval**")
+        a2.markdown("🛡️ You will review the report before anything is saved.")
+        md('<hr class="ip-hr2"/>')
+        _, c1, c2 = st.columns([4, 0.8, 1.3], vertical_alignment="center")
+        with c1:
+            if st.button("Cancel", type="tertiary", use_container_width=True):
+                st.switch_page(ss["_pages"]["runs"])
+        with c2:
+            start = st.button("Start analysis", type="primary", use_container_width=True, disabled=not datasets)
+        if start:
+            obj = (ss.na_objective or "").strip()
+            if not obj:
+                st.warning("Describe what you want to analyse.")
+            else:
+                try:
+                    r = api().post("/run", {"objective": obj, "dataset_id": ss.na_dataset, "token_budget": int(budget), "max_steps": int(steps)})
+                except ApiErr as e:
+                    if e.code == "RUN_BUSY":
+                        st.warning(f"Another run is in progress. {esc(e.message)}")
+                    else:
+                        show_error(e)
+                else:
+                    st.query_params.clear()
+                    st.switch_page(ss["_pages"]["run"], query_params={"run": r["run_id"]})

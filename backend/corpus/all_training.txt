@@ -1,0 +1,20 @@
+All Training Guide
+Type: training | Product: All | Version: 2.0 | Effective: 2026-04-01
+
+== Overview ==
+
+This training plan introduces All to new team members. It is organised by Enablement and combines short videos, guided exercises and a final review.
+
+The plan is designed for users who will work with All every week. Occasional users can complete only the first module.
+
+Trainers track completion in the learning portal and share results with team leads.
+
+== Procedure ==
+
+Step 1. Complete the introduction module, which explains the tenant and its main screens.
+
+Step 2. Complete the guided exercise that creates, edits and shares a sample user.
+
+Step 3. Attend a live question session with a trainer from Enablement.
+
+Step 4. Pass the short knowledge check to receive the completion badge.

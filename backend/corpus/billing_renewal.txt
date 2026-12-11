@@ -1,0 +1,20 @@
+Billing Renewal FAQ
+Type: faq | Product: Billing | Version: 1.0 | Effective: 2025-09-01
+
+== Overview ==
+
+This FAQ explains how Billing subscriptions renew. Subscriptions renew automatically at the end of each term unless the customer changes the renewal setting.
+
+Renewal quotes are prepared by the account team and list the number of invoices in use at the time of the quote.
+
+Customers can add capacity during the term; added capacity is aligned to the existing renewal date.
+
+== Procedure ==
+
+Step 1. Review current usage in the Billing console sixty days before the renewal date.
+
+Step 2. Ask the account team for a renewal quote that reflects the expected number of invoices.
+
+Step 3. Approve the quote in the Billing console or ask for changes before the renewal date.
+
+Step 4. Keep the signed order form with the customer's procurement records.

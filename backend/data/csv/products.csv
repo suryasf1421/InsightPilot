@@ -1,0 +1,41 @@
+product_id,name,category,launch_date
+P001,Core Starter,Core,2023-01-01
+P002,Core Standard,Core,2024-02-01
+P003,Core Plus,Core,2025-03-01
+P004,Core Pro,Core,2023-04-01
+P005,Core Team,Core,2024-05-01
+P006,Core Business,Core,2025-06-01
+P007,Core Premier,Core,2023-07-01
+P008,Core Enterprise,Core,2024-08-01
+P009,Core Edge,Core,2025-09-01
+P010,Core Max,Core,2023-10-01
+P011,Billing Starter,Billing,2024-11-01
+P012,Billing Standard,Billing,2025-12-01
+P013,Billing Plus,Billing,2023-01-01
+P014,Billing Pro,Billing,2024-02-01
+P015,Billing Team,Billing,2025-03-01
+P016,Billing Business,Billing,2023-04-01
+P017,Billing Premier,Billing,2024-05-01
+P018,Billing Enterprise,Billing,2025-06-01
+P019,Billing Edge,Billing,2023-07-01
+P020,Billing Max,Billing,2024-08-01
+P021,Support Starter,Support,2025-09-01
+P022,Support Standard,Support,2023-10-01
+P023,Support Plus,Support,2024-11-01
+P024,Support Pro,Support,2025-12-01
+P025,Support Team,Support,2023-01-01
+P026,Support Business,Support,2024-02-01
+P027,Support Premier,Support,2025-03-01
+P028,Support Enterprise,Support,2023-04-01
+P029,Support Edge,Support,2024-05-01
+P030,Support Max,Support,2025-06-01
+P031,Analytics Suite Starter,Analytics Suite,2023-07-01
+P032,Analytics Suite Standard,Analytics Suite,2024-08-01
+P033,Analytics Suite Plus,Analytics Suite,2025-09-01
+P034,Analytics Suite Pro,Analytics Suite,2023-10-01
+P035,Analytics Suite Team,Analytics Suite,2024-11-01
+P036,Analytics Suite Business,Analytics Suite,2025-12-01
+P037,Analytics Suite Premier,Analytics Suite,2023-01-01
+P038,Analytics Suite Enterprise,Analytics Suite,2024-02-01
+P039,Analytics Suite Edge,Analytics Suite,2026-07-01
+P040,Analytics Suite Max,Analytics Suite,2026-07-01

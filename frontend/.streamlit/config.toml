@@ -1,0 +1,68 @@
+# InsightPilot Streamlit configuration (loopback only, XSRF on, no telemetry)
+[server]
+address = "127.0.0.1"
+port = 8501
+headless = true
+enableStaticServing = true
+enableXsrfProtection = true
+enableCORS = true
+maxUploadSize = 100
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+serverAddress = "127.0.0.1"
+
+[client]
+showSidebarNavigation = false
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[runner]
+magicEnabled = false
+
+[theme]
+base = "light"
+primaryColor = "#087D76"
+backgroundColor = "#FAFAF8"
+secondaryBackgroundColor = "#F1F2F0"
+textColor = "#171717"
+borderColor = "#E0E2E0"
+showWidgetBorder = true
+baseRadius = "6px"
+font = "IBM Plex Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+codeFont = "IBM Plex Mono, ui-monospace, Consolas, monospace"
+baseFontSize = 16
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-latin-400-normal.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-latin-500-normal.woff2"
+weight = 500
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-latin-600-normal.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/ibm-plex-sans-latin-700-normal.woff2"
+weight = 700
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/ibm-plex-mono-latin-400-normal.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/ibm-plex-mono-latin-500-normal.woff2"
+weight = 500
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/ibm-plex-mono-latin-600-normal.woff2"
+weight = 600
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F2F0"

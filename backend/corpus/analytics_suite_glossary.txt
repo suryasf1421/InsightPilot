@@ -1,0 +1,18 @@
+Analytics Suite Glossary Glossary
+Type: glossary | Product: Analytics Suite | Version: 2.0 | Effective: 2025-08-01
+
+== Overview ==
+
+This glossary defines common terms used in Analytics Suite documentation so that teams describe the same thing in the same way.
+
+A analytics workspace is the top-level container that holds configuration and users for Analytics Suite. A dashboard is the basic item that users create or consume.
+
+An administrator is a user who can change configuration. A member is a user who can use features but cannot change configuration.
+
+== Procedure ==
+
+Step 1. When writing documentation, use the terms in this glossary exactly as defined.
+
+Step 2. Propose new terms to Analytics Product with a one-sentence definition and an example.
+
+Step 3. Analytics Product reviews proposals monthly and publishes accepted terms in the next glossary version.

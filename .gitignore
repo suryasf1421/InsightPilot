@@ -1,0 +1,18 @@
+# secrets
+.env
+.env.offline
+# environments / caches
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# runtime state (created when the backend runs)
+backend/state/
+backend/state_offline/
+backend/reports/
+backend/reports_offline/
+backend/traces/
+backend/evaluations/
+backend/evaluations_offline/
+backend/docs/
+frontend/ui/.ui_prefs.json

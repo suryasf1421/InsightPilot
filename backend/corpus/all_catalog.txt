@@ -1,0 +1,18 @@
+All Catalog Catalog
+Type: catalog | Product: All | Version: 2.0 | Effective: 2025-12-01
+
+== Overview ==
+
+This catalog lists the editions of All and what each edition includes. Editions differ in capacity, support coverage and administration features.
+
+The Starter edition suits small teams, the Standard edition adds administration features and the Enterprise edition adds advanced governance.
+
+Edition changes take effect at the start of the next billing period.
+
+== Procedure ==
+
+Step 1. Compare the editions in the admin centre catalog page.
+
+Step 2. Ask the account team to confirm that the chosen edition fits the expected number of users.
+
+Step 3. Request the edition change, which the account team schedules for the next billing period.
