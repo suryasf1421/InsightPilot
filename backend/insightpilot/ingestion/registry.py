@@ -140,14 +140,16 @@ class Registry:
                         continue
                     if not replace:
                         raise RegistryError("DUPLICATE_NAME", "a document with this name exists; confirm replace to update it", 409)
-                    safe_join(self.root, relpath).write_bytes(data)
+                    # names match case-insensitively, so write to the row's own file (not corpus/<new casing>) or the
+                    # indexer would keep reading the old bytes and silently undo the replacement
+                    safe_join(self.root, existing["relpath"]).write_bytes(data)
                     sets = {"source_hash": sha, "status": "pending_update", "updated_at": now, "error": None, **meta}
                     self.db.execute(f"UPDATE documents SET {', '.join(f'{k}=?' for k in sets)} WHERE doc_id=?", list(sets.values()) + [existing["doc_id"]])
                     res.update(doc_id=existing["doc_id"], status="pending_update")
                 else:
                     if self.active_count() >= MAX_ACTIVE_DOCS:
                         raise RegistryError("LIMIT_EXCEEDED", "maximum of 100 active documents reached", 409)
-                    safe_join(self.root, relpath).write_bytes(data)
+                    safe_join(self.root, existing["relpath"] if existing else relpath).write_bytes(data)
                     m = {"title": Path(fname).stem, "type": "unclassified", "product": "All", "version": "unversioned", "effective_date": None, **meta}
                     if existing:  # previously removed -> revive
                         sets = {"source_hash": sha, "status": "pending_add", "updated_at": now, "deleted_at": None, "error": None, **m}
