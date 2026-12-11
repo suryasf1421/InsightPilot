@@ -16,6 +16,7 @@ ALLOWED_FUNCTIONS = {
     "total", "trim", "upper", "iif", "sign", "like", "glob", "typeof", "quote", "floor", "ceil", "ceiling", "char", "unicode", "time",
 }
 DENIED_TABLE_PREFIXES = ("sqlite_",)
+_QUOTED = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|`[^`]*`|\[[^\]]*\]")
 
 
 class SqlGuardError(Exception):
@@ -39,7 +40,10 @@ def validate_sql(sql: str, allowed_tables: set[str]) -> str:
     s = sql.strip().rstrip(";").strip()
     if not s:
         raise SqlGuardError("guard_block", "empty SQL")
-    if re.search(r"(?i)\b(pragma|attach|detach|vacuum|reindex|analyze|begin|commit|rollback|savepoint|release|load_extension)\b", s):
+    # keyword screen runs on the SQL with literals/quoted identifiers blanked, so WHERE notes LIKE '%release%' is not
+    # rejected; the parser checks below and the SQLite authorizer still enforce read-only access
+    bare = _QUOTED.sub(" ", s)
+    if re.search(r"(?i)\b(pragma|attach|detach|vacuum|reindex|analyze|begin|commit|rollback|savepoint|release|load_extension)\b", bare):
         raise SqlGuardError("guard_block", "statement type is not allowed (read-only SELECT only)")
     try:
         stmts = [x for x in sqlglot.parse(s, read="sqlite") if x is not None]
