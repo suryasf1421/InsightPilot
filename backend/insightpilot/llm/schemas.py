@@ -13,8 +13,7 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-Operation = Literal["rewrite", "answer", "citation_check", "plan", "action", "replan", "verify", "judge", "probe", "final",
-                    "describe_dataset"]
+Operation = Literal["rewrite", "answer", "citation_check", "plan", "action", "replan", "verify", "judge", "probe", "final"]
 
 
 class RewriteOut(Strict):
@@ -118,7 +117,14 @@ class VerifyOut(Strict):
     next: Literal["continue", "replan", "finalize"]
 
 
+class ResultCell(Strict):
+    ref: str
+    row: int = Field(ge=0, le=29, description="Zero-based index in the supplied result rows")
+    column: str = Field(min_length=1, max_length=256)
+
+
 class FinalSentence(Strict):
+    cell: ResultCell | None = None
     text: str = Field(min_length=1, max_length=600)
     refs: list[str] = Field(min_length=1, max_length=6, description="evidence refs like S1, C2, D1")
 
@@ -132,18 +138,13 @@ class ProbeOut(Strict):
     ok: bool
 
 
-class DatasetDescriptionOut(Strict):
-    description: str = Field(min_length=1, max_length=600, description="2-4 plain sentences describing what the dataset contains")
-
-
 SCHEMAS: dict[str, type[Strict]] = {
     "rewrite": RewriteOut, "answer": AnswerOut, "citation_check": CitationCheckOut, "judge": JudgeOut, "plan": PlanOut,
     "replan": PlanOut, "action": ActionOut, "verify": VerifyOut, "final": FinalOut, "probe": ProbeOut,
-    "describe_dataset": DatasetDescriptionOut,
 }
 
 DEFAULT_CAPS = {"rewrite": 1024, "action": 1024, "verify": 1024, "citation_check": 1024, "probe": 64,
-                "plan": 2048, "replan": 2048, "answer": 2048, "judge": 2048, "final": 2048, "describe_dataset": 512}
+                "plan": 2048, "replan": 2048, "answer": 2048, "judge": 2048, "final": 2048}
 
 
 def gemini_json_schema(model: type[BaseModel]) -> dict[str, Any]:
@@ -164,8 +165,8 @@ def gemini_json_schema(model: type[BaseModel]) -> dict[str, Any]:
                 out[k] = walk(v, field_map=(k == "properties" and not field_map))
             if "anyOf" in out:  # Optional[str] -> nullable string
                 variants = [v for v in out["anyOf"] if v.get("type") != "null"]
-                if len(variants) == 1 and len(out["anyOf"]) == 2:
-                    merged = {**variants[0], "nullable": True}
+                if len(variants) == 1 and len(out["anyOf"]) == 2 and "type" in variants[0]:
+                    merged = {**variants[0], "type": [variants[0]["type"], "null"]}
                     out.pop("anyOf")
                     out.update(merged)
             return out

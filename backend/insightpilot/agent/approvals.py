@@ -16,6 +16,20 @@ class ApprovalError(Exception):
         self.code, self.message, self.status = code, message, status
 
 
+# Keep dashboard counts, list badges and approval pagination on the same rule.
+LATEST_DRAFT = """
+LEFT JOIN drafts dr ON dr.run_id=r.run_id AND dr.draft_version=(
+    SELECT MAX(draft_version) FROM drafts WHERE run_id=r.run_id)
+"""
+REVIEWABLE = """
+dr.draft_version IS NOT NULL
+AND (r.status='Awaiting approval' OR
+    (r.status='Stopped' AND dr.partial=1 AND COALESCE(r.stop_reason,'')!='rejected'))
+AND NOT EXISTS (SELECT 1 FROM approvals a
+                WHERE a.run_id=r.run_id AND a.draft_version=dr.draft_version)
+"""
+
+
 class ApprovalService:
     def __init__(self, db: Database, events: EventStore, reports_dir: Path, hmac_key: bytes) -> None:
         self.db, self.events, self.reports_dir, self.key = db, events, reports_dir, hmac_key
@@ -32,17 +46,22 @@ class ApprovalService:
             return False
         return run["status"] == "Awaiting approval" or (run["status"] == "Stopped" and bool(d["partial"]) and run["stop_reason"] != "rejected")
 
+    def pending_count(self) -> int:
+        return self.db.scalar(f"SELECT COUNT(*) FROM runs r {LATEST_DRAFT} WHERE {REVIEWABLE}")
+
     def list_pending(self, offset: int = 0, limit: int = 20) -> dict:
-        runs = self.db.all("SELECT * FROM runs WHERE status IN ('Awaiting approval','Stopped') ORDER BY updated_at DESC, run_id DESC")
-        items = []
-        for r in runs:
-            if not self.review_available(r):
-                continue
-            d = self.latest_draft(r["run_id"])
-            items.append({"run_id": r["run_id"], "display_id": "r_" + r["run_id"].replace("-", "")[:8], "objective": r["objective"], "status": r["status"],
-                          "stop_reason": r["stop_reason"], "draft_version": d["draft_version"], "sha256": d["sha256"], "size_bytes": d["size_bytes"],
-                          "partial": bool(d["partial"]), "warning_count": len(json.loads(d["warnings_json"])), "created_at": d["created_at"]})
-        return {"items": items[offset:offset + limit], "total": len(items), "offset": offset, "limit": limit}
+        items = self.db.all(f"""
+            SELECT r.run_id, r.objective, r.status, r.stop_reason, dr.draft_version,
+                   dr.sha256, dr.size_bytes, dr.partial, dr.created_at,
+                   json_array_length(dr.warnings_json) AS warning_count
+            FROM runs r {LATEST_DRAFT}
+            WHERE {REVIEWABLE}
+            ORDER BY r.updated_at DESC, r.run_id DESC LIMIT ? OFFSET ?
+        """, (limit, offset))
+        for item in items:
+            item["display_id"] = "r_" + item["run_id"].replace("-", "")[:8]
+            item["partial"] = bool(item["partial"])
+        return {"items": items, "total": self.pending_count(), "offset": offset, "limit": limit}
 
     def review_payload(self, run_id: str) -> dict:
         run = self.db.one("SELECT * FROM runs WHERE run_id=?", (run_id,))

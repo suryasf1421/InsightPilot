@@ -75,7 +75,7 @@ class Registry:
                                d["effective_date"], d["sha256"], metadata_hash(meta), "pending_add", now, now))
                     added += 1
                 elif row["source_hash"] != d["sha256"] and row["status"] != "removed":
-                    t.execute("UPDATE documents SET source_hash=?, status='pending_update', updated_at=? WHERE doc_id=?", (d["sha256"], now, row["doc_id"]))
+                    t.execute("UPDATE documents SET revision=revision+1, source_hash=?, status='pending_update', updated_at=? WHERE doc_id=?", (d["sha256"], now, row["doc_id"]))
                     updated += 1
                 else:
                     unchanged += 1
@@ -180,7 +180,7 @@ class Registry:
                     # indexer would keep reading the old bytes and silently undo the replacement
                     safe_join(self.root, existing["relpath"]).write_bytes(data)
                     sets = {"source_hash": sha, "status": "pending_update", "updated_at": now, "error": None, **meta}
-                    self.db.execute(f"UPDATE documents SET {', '.join(f'{k}=?' for k in sets)} WHERE doc_id=?", list(sets.values()) + [existing["doc_id"]])
+                    self.db.execute(f"UPDATE documents SET revision=revision+1, {', '.join(f'{k}=?' for k in sets)} WHERE doc_id=?", list(sets.values()) + [existing["doc_id"]])
                     res.update(doc_id=existing["doc_id"], status="pending_update")
                 else:
                     if self.active_count() >= MAX_ACTIVE_DOCS:
@@ -189,7 +189,7 @@ class Registry:
                     m = {"title": Path(fname).stem, "type": "unclassified", "product": "All", "version": "unversioned", "effective_date": None, **meta}
                     if existing:  # previously removed -> revive
                         sets = {"source_hash": sha, "status": "pending_add", "updated_at": now, "deleted_at": None, "error": None, **m}
-                        self.db.execute(f"UPDATE documents SET {', '.join(f'{k}=?' for k in sets)} WHERE doc_id=?", list(sets.values()) + [existing["doc_id"]])
+                        self.db.execute(f"UPDATE documents SET revision=revision+1, {', '.join(f'{k}=?' for k in sets)} WHERE doc_id=?", list(sets.values()) + [existing["doc_id"]])
                         did = existing["doc_id"]
                     else:
                         taken = {r["doc_id"] for r in self.db.all("SELECT doc_id FROM documents")}
@@ -215,7 +215,7 @@ class Registry:
             return row
         meta["status"] = "pending_update" if row["status"] in ("indexed", "error") else row["status"]
         meta["updated_at"] = utcnow()
-        self.db.execute(f"UPDATE documents SET {', '.join(f'{k}=?' for k in meta)} WHERE doc_id=?", list(meta.values()) + [doc_id])
+        self.db.execute(f"UPDATE documents SET revision=revision+1, {', '.join(f'{k}=?' for k in meta)} WHERE doc_id=?", list(meta.values()) + [doc_id])
         return self.get(doc_id)  # type: ignore[return-value]
 
     def remove(self, doc_id: str) -> dict:
@@ -223,7 +223,7 @@ class Registry:
         if not row or row["status"] == "removed":
             raise RegistryError("NOT_FOUND", "document not found", 404)
         if row["status"] == "pending_add" and row["index_generation"] is None:
-            self.db.execute("UPDATE documents SET status='removed', deleted_at=?, updated_at=? WHERE doc_id=?", (utcnow(), utcnow(), doc_id))
+            self.db.execute("UPDATE documents SET revision=revision+1, status='removed', deleted_at=?, updated_at=? WHERE doc_id=?", (utcnow(), utcnow(), doc_id))
         else:
-            self.db.execute("UPDATE documents SET status='pending_removal', updated_at=? WHERE doc_id=?", (utcnow(), doc_id))
+            self.db.execute("UPDATE documents SET revision=revision+1, status='pending_removal', updated_at=? WHERE doc_id=?", (utcnow(), doc_id))
         return self.get(doc_id)  # type: ignore[return-value]

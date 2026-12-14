@@ -14,7 +14,11 @@ from ..retrieval.embed import EmbeddingService
 from ..retrieval.search import VectorStore
 from .loaders import LoadError, load_document
 from .registry import content_hash, metadata_hash
-from .splitter import OVERLAP, split_document
+from .splitter import CHUNK_SIZE, OVERLAP, split_document
+
+
+class RegistryChanged(Exception):
+    """The staging generation is stale. Re-read the registry before publishing."""
 
 
 class BusyError(Exception):
@@ -32,12 +36,13 @@ class Indexer:
         return self._busy.locked()
 
     def create_job(self, mode: str) -> str:
-        if self.busy or self.db.scalar("SELECT COUNT(*) FROM jobs WHERE kind='reindex' AND status IN ('queued','running')"):
-            raise BusyError("a re-index job is already running")
         jid = new_id()
         now = utcnow()
-        self.db.execute("INSERT INTO jobs(job_id,kind,status,progress_json,result_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
-                        (jid, "reindex", "queued", dumps({"done": 0, "total": 0}), dumps({"mode": mode}), now, now))
+        with self.db.tx() as t:
+            if self.busy or t.one("SELECT 1 FROM jobs WHERE kind='reindex' AND status IN ('queued','running')"):
+                raise BusyError("a re-index job is already running")
+            t.execute("INSERT INTO jobs(job_id,kind,status,progress_json,result_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
+                      (jid, "reindex", "queued", dumps({"done": 0, "total": 0}), dumps({"mode": mode}), now, now))
         return jid
 
     def _job(self, jid: str, **kw) -> None:
@@ -54,7 +59,13 @@ class Indexer:
         if self.events:
             self.events.emit(jid, "indexer", "job", f"reindex {mode} started", {"mode": mode})
         try:
-            result = self._reindex(jid, mode)
+            for attempt in range(3):
+                try:
+                    result = self._reindex(jid, mode)
+                    break
+                except RegistryChanged:
+                    if attempt == 2:
+                        raise
             result["duration_ms"] = int((time.monotonic() - t0) * 1000)
             self._job(jid, status="succeeded" if not result["errors"] else "succeeded_with_errors", result_json=result, ended_at=utcnow())
             self.db.execute("INSERT INTO index_jobs_log(job_id,summary_json,created_at) VALUES (?,?,?)", (jid, dumps(result), utcnow()))
@@ -79,7 +90,10 @@ class Indexer:
         if fp_changed and mode != "full":
             raise ValueError("embedding model/dimension changed: a confirmed full rebuild is required")
         docs = self.db.all("SELECT * FROM documents WHERE status != 'removed' ORDER BY filename, doc_id")
-        new_gen = (self.db.scalar("SELECT MAX(generation) FROM chunks") or cur_gen or 0) + 1
+        revisions = {d["doc_id"]: d["revision"] for d in docs}
+        splitter = f"v1:{CHUNK_SIZE}:{OVERLAP}"
+        reuse = mode == "incremental" and self.db.get_meta("splitter") == splitter and cur_gen is not None
+        new_gen = max(self.db.scalar("SELECT MAX(generation) FROM chunks") or 0, cur_gen or 0) + 1
         counts = {"added": 0, "updated": 0, "removed": 0, "unchanged": 0, "errors": [], "mode": mode, "generation": new_gen}
         plan = []  # (doc, chunks, change)
         for d in docs:
@@ -91,10 +105,9 @@ class Indexer:
             except (OSError, ValueError):
                 disk = None
             if disk and disk != d["source_hash"]:
-                self.db.execute("UPDATE documents SET source_hash=?, updated_at=? WHERE doc_id=?", (disk, utcnow(), d["doc_id"]))
                 d = {**dict(d), "source_hash": disk}
             h = content_hash(d)
-            unchanged = mode == "incremental" and d["status"] == "indexed" and d["indexed_hash"] == h and cur_gen is not None
+            unchanged = reuse and disk is not None and d["status"] == "indexed" and d["indexed_hash"] == h
             if unchanged:
                 rows = self.db.all("SELECT * FROM chunks WHERE generation=? AND doc_id=? ORDER BY ordinal", (d["index_generation"], d["doc_id"]))
                 if rows:
@@ -116,6 +129,11 @@ class Indexer:
                     if rows and d["status"] == "indexed":
                         plan.append((d, rows, "unchanged"))
         texts = [r["text"] for _, rows, _ in plan for r in rows]
+        if (reuse and counts["unchanged"] == len(docs) and not counts["errors"]
+                and self.db.get_meta("index_status") == "ok" and self.store.count(cur_gen) == len(texts)):
+            with self.db.tx() as t:
+                self._check_revisions(t, revisions)
+            return {**counts, "generation": cur_gen, "chunks": len(texts), "skipped": True}
         self._job(jid, progress_json={"done": 0, "total": len(texts)})
         vecs = self.embeddings.embed_documents(texts, progress=lambda done, tot: self._job(jid, progress_json={"done": done, "total": tot}))
         coll = self.store.create(new_gen)
@@ -142,27 +160,29 @@ class Indexer:
                 coll.add(ids=ids[b:b + 500], embeddings=embs[b:b + 500], metadatas=metas[b:b + 500], documents=docs_txt[b:b + 500])
             if coll.count() != len(ids):
                 raise RuntimeError("staging index count mismatch")
+            now = utcnow()
+            with self.swap_lock, self.db.tx() as t:
+                self._check_revisions(t, revisions)
+                t.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('splitter',?)", (splitter,))
+                t.executemany("INSERT INTO chunks(generation,chunk_id,doc_id,ordinal,section,page,text,text_hash,prev_id,next_id,metadata_json) "
+                              "VALUES (?,?,?,?,?,?,?,?,?,?,?)", chunk_rows)
+                t.execute("UPDATE documents SET last_change=NULL WHERE status='indexed'")
+                for d, rows, change in plan:
+                    t.execute("UPDATE documents SET source_hash=?, indexed_hash=?, metadata_hash=?, index_generation=?, chunk_count=?, indexed_at=?, status='indexed', "
+                              "last_change=?, error=NULL, updated_at=? WHERE doc_id=?",
+                              (d["source_hash"], content_hash(d), metadata_hash(d), new_gen, len(rows), now if change != "unchanged" else (d["indexed_at"] or now),
+                               change if change in ("added", "updated") else None, now, d["doc_id"]))
+                for e in counts["errors"]:
+                    t.execute("UPDATE documents SET status='error', error=?, updated_at=? WHERE doc_id=? AND status!='indexed'", (e["error"], now, e["doc_id"]))
+                t.execute("UPDATE documents SET status='removed', deleted_at=?, chunk_count=0, last_change=NULL, updated_at=? WHERE status='pending_removal'", (now, now))
+                t.execute("INSERT INTO meta(key,value) VALUES('active_generation',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(new_gen),))
+                t.execute("INSERT INTO meta(key,value) VALUES('index_fingerprint',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (self.embeddings.fingerprint(),))
+                t.execute("INSERT INTO meta(key,value) VALUES('index_status','ok') ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+                t.execute("INSERT INTO meta(key,value) VALUES('last_reindex',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                          (json.dumps({**{k: v for k, v in counts.items() if k != "errors"}, "error_count": len(counts["errors"]), "at": now, "job_id": jid}),))
         except Exception:
             self.store.drop(new_gen)
             raise
-        now = utcnow()
-        with self.swap_lock, self.db.tx() as t:
-            t.executemany("INSERT INTO chunks(generation,chunk_id,doc_id,ordinal,section,page,text,text_hash,prev_id,next_id,metadata_json) "
-                          "VALUES (?,?,?,?,?,?,?,?,?,?,?)", chunk_rows)
-            t.execute("UPDATE documents SET last_change=NULL WHERE status='indexed'")
-            for d, rows, change in plan:
-                t.execute("UPDATE documents SET indexed_hash=?, metadata_hash=?, index_generation=?, chunk_count=?, indexed_at=?, status='indexed', "
-                          "last_change=?, error=NULL, updated_at=? WHERE doc_id=?",
-                          (content_hash(d), metadata_hash(d), new_gen, len(rows), now if change != "unchanged" else (d["indexed_at"] or now),
-                           change if change in ("added", "updated") else None, now, d["doc_id"]))
-            for e in counts["errors"]:
-                t.execute("UPDATE documents SET status='error', error=?, updated_at=? WHERE doc_id=? AND status!='indexed'", (e["error"], now, e["doc_id"]))
-            t.execute("UPDATE documents SET status='removed', deleted_at=?, chunk_count=0, last_change=NULL, updated_at=? WHERE status='pending_removal'", (now, now))
-            t.execute("INSERT INTO meta(key,value) VALUES('active_generation',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(new_gen),))
-            t.execute("INSERT INTO meta(key,value) VALUES('index_fingerprint',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (self.embeddings.fingerprint(),))
-            t.execute("INSERT INTO meta(key,value) VALUES('index_status','ok') ON CONFLICT(key) DO UPDATE SET value=excluded.value")
-            t.execute("INSERT INTO meta(key,value) VALUES('last_reindex',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                      (json.dumps({**{k: v for k, v in counts.items() if k != "errors"}, "error_count": len(counts["errors"]), "at": now, "job_id": jid}),))
         # keep current and previous collections, plus any generation still pinned by a run that can retrieve again
         # (running, or interrupted and resumable); chunk rows stay as historical snapshots
         pinned = {int(r["g"]) for r in self.db.all(
@@ -173,6 +193,12 @@ class Indexer:
                 self.store.drop(g)
         counts["chunks"] = len(ids)
         return counts
+
+    @staticmethod
+    def _check_revisions(tx, revisions: dict) -> None:
+        current = dict(tx.execute("SELECT doc_id,revision FROM documents WHERE status!='removed'"))
+        if current != revisions:
+            raise RegistryChanged("Documents changed during indexing. Retry when edits finish.")
 
     def verify_startup(self) -> str:
         gen = self.db.get_meta("active_generation")

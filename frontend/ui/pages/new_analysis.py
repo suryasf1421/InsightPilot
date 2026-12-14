@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui.client import ApiErr, api
+from ui.client import ApiErr, api, rid
 from ui.components.shell import esc, header, md, safe_get, show_error, topbar
 
 topbar([("Analysis", None), ("New analysis", None)])
@@ -57,10 +57,9 @@ with mid:
             with st.popover("Upload data", icon=":material/upload:", use_container_width=True):
                 up = st.file_uploader("CSV / Excel files or a SQLite database", type=["csv", "xlsx", "db", "sqlite"], accept_multiple_files=True,
                                       key="na_upload")
-                st.caption("CSV (UTF-8) or Excel .xlsx with a header row, up to 50 MB and 500,000 rows per file or sheet. Each file "
-                           "becomes its own dataset named after the file (each Excel sheet is a table), with a short model-written "
-                           "description. "
-                           "Uploaded data is stored as a new read-only snapshot.")
+                st.caption("CSV (UTF-8) or Excel .xlsx with a header row, up to 50 MB combined and 500,000 rows per file or sheet. Each file "
+                           "becomes its own dataset named after the file (each Excel sheet is a table), with a local schema summary. "
+                           "In live mode, analysis can send the schema and query results to Gemini.")
                 if up and st.button("Validate and add", type="primary"):
                     try:
                         added = api().upload("/datasets", [(f.name, f.getvalue()) for f in up])["items"]
@@ -95,12 +94,18 @@ with mid:
                 st.warning("Describe what you want to analyse.")
             else:
                 try:
-                    r = api().post("/run", {"objective": obj, "dataset_ids": [d["dataset_id"] for d in selected], "token_budget": int(budget), "max_steps": int(steps)})
+                    payload = {"objective": obj, "dataset_ids": [d["dataset_id"] for d in selected],
+                               "token_budget": int(budget), "max_steps": int(steps)}
+                    if ss.get("_run_payload") != payload:
+                        ss["_run_payload"], ss["_run_request"] = payload, rid()
+                    r = api().post("/run", payload, request_id=ss["_run_request"])
                 except ApiErr as e:
                     if e.code == "RUN_BUSY":
                         st.warning(f"Another run is in progress. {esc(e.message)}")
                     else:
                         show_error(e)
                 else:
+                    ss.pop("_run_payload", None)
+                    ss.pop("_run_request", None)
                     st.query_params.clear()
                     st.switch_page(ss["_pages"]["run"], query_params={"run": r["run_id"]})

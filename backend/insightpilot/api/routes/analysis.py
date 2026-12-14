@@ -7,8 +7,8 @@ from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
-from ..errors import ApiError
-from ..idem import idempotent
+from ...datasets import prepare_upload
+from ..idem import body_hash, idempotent
 from ..schemas import ApproveReq, RetryWriteReq, RunReq, SimpleReq
 
 router = APIRouter(tags=["analysis"])
@@ -26,11 +26,11 @@ def list_datasets(request: Request, offset: int = Query(0, ge=0), limit: int = Q
 @router.post("/datasets", status_code=201)
 async def upload_dataset(request: Request, files: list[UploadFile] = File(...), request_id: str = Form(...)):
     ctx = C(request)
-    data = [(f.filename or "upload", await f.read(100 * 1024 * 1024 + 1)) for f in files]
-    sig = {"files": [(n, hashlib.sha256(b).hexdigest()) for n, b in data]}
+    data = await run_in_threadpool(prepare_upload, [(f.filename or "upload", f.file) for f in files])
+    sig = {"files": [(name, digest) for name, _, digest in data]}
 
     def run():
-        res = ctx.datasets.upload(data)  # one dataset per CSV / Excel file
+        res = ctx.datasets.upload_prepared(data)  # one dataset per CSV / Excel file
         return {"items": [{**ds, "validation_summary": ds["validation"]} for ds in res["items"]]}
 
     return await run_in_threadpool(lambda: idempotent(ctx.db, request_id, "upload_dataset", sig, run, status=201))
@@ -39,14 +39,14 @@ async def upload_dataset(request: Request, files: list[UploadFile] = File(...), 
 @router.post("/run", status_code=202)
 def start_run(body: RunReq, request: Request):
     ctx = C(request)
-    if ctx.eval_lock.locked():
-        raise ApiError("RUN_BUSY", "an evaluation job is running; wait for it to finish", 409, True)
+    payload = body.model_dump(exclude={"request_id"})
 
     def run():
         ds = ctx.datasets.combine(body.selected())  # several ticked datasets -> one merged read-only snapshot
-        return ctx.worker.start(body.objective, ds["dataset_id"], body.token_budget, body.max_steps, str(body.request_id))
+        return ctx.worker.start(body.objective, ds["dataset_id"], body.token_budget, body.max_steps, str(body.request_id),
+                                request_hash=body_hash(payload))
 
-    return idempotent(ctx.db, str(body.request_id), "run", body.model_dump(exclude={"request_id"}), run, status=202)
+    return idempotent(ctx.db, str(body.request_id), "run", payload, run, status=202)
 
 
 @router.get("/runs")

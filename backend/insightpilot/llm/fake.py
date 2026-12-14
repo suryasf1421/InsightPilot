@@ -408,11 +408,39 @@ def _check(ctx: dict) -> dict:
     return {"verdicts": out}
 
 
-def _describe(ctx: dict) -> str:
-    tables = ctx.get("tables", [])
-    parts = [f"{t['table']} ({t['row_count']:,} rows; columns {', '.join(c.split(' ')[0] for c in t['columns'][:6])}"
-             + (", …" if len(t["columns"]) > 6 else "") + ")" for t in tables[:4]]
-    return (f"Offline description of {ctx.get('name', 'the upload')}: {len(tables)} table(s): " + "; ".join(parts) + ".")[:600]
+def _upload_response(op: str, ctx: dict) -> dict:
+    """A deliberately limited offline demo. Never run the sales scripts on an upload."""
+    if op == "final":
+        result = ctx["evidence"][0]
+        ref = result["ref"]
+        return {"title": "Dataset summary", "sentences": [
+            {"text": "Query result", "refs": [ref], "cell": {"ref": ref, "row": 0, "column": result["columns"][0]}}
+        ]}
+    objective = ctx["objective"].lower()
+    schema = ctx["schema"]
+    tables = [t for t in schema if t.lower() in objective] if len(schema) > 1 else list(schema)
+    if len(tables) != 1 or re.search(r"\b(by|where|excluding|filtered|per|between|only)\b", objective):
+        raise LLMError("unscripted", "Offline uploads support a single table and an unfiltered aggregate.")
+    table = tables[0]
+    quoted = '"' + table.replace('"', '""') + '"'
+    if re.search(r"\b(count|how many)\b", objective):
+        expr = "COUNT(*) AS row_count"
+    else:
+        funcs = {"average": "AVG", "mean": "AVG", "total": "SUM", "sum": "SUM", "minimum": "MIN", "maximum": "MAX"}
+        agg = next((fn for key, fn in funcs.items() if re.search(r"\b" + key + r"\b", objective)), None)
+        cols = [col.rsplit(" ", 1)[0] for col in schema[table]["columns"]
+                if col.upper().endswith((" INTEGER", " REAL", " NUMERIC", " FLOAT"))]
+        if len(cols) > 1:
+            cols = [col for col in cols if col.lower() in objective]
+        if not agg or len(cols) != 1:
+            raise LLMError("unscripted", "Offline uploads support row counts or a single named numeric aggregate.")
+        col = cols[0].replace('"', '""')
+        expr = f'{agg}("{col}") AS "{agg.lower()}_{col}"'
+    if op == "action":
+        return {"step_id": ctx["step"]["id"], "tool": "run_sql_readonly",
+                "args_json": json.dumps(S(f"SELECT {expr} FROM {quoted}"))}
+    return {"steps": [{"id": "summary", "goal": "Compute the requested aggregate", "tool": "run_sql_readonly",
+                       "expected_output": "One result"}], "assumptions": ["Offline aggregate covers all rows."]}
 
 
 class FakeProvider:
@@ -437,6 +465,8 @@ class FakeProvider:
             out = _answer(ctx)
         elif op in ("citation_check", "judge"):
             out = _check(ctx)
+        elif op in ("plan", "replan", "action", "final") and ctx.get("profile", "bundled") != "bundled":
+            out = _upload_response(op, ctx)
         elif op in ("plan", "replan"):
             key = classify(ctx.get("objective", ""))
             steps = SCRIPTS.get(f"{key}/replan" if op == "replan" and f"{key}/replan" in SCRIPTS else key)
@@ -468,8 +498,6 @@ class FakeProvider:
                    "next": "continue" if ctx.get("remaining_steps") else "finalize"}
         elif op == "final":
             out = _final(classify(ctx.get("objective", "")), ctx.get("evidence", []))
-        elif op == "describe_dataset":
-            out = {"description": _describe(ctx)}
         else:
             raise LLMError("unscripted", f"unscripted operation {op}")
         text = json.dumps(out, default=str)

@@ -25,6 +25,7 @@ async def lifespan(app: FastAPI):
         raise
     app.state.ctx = ctx
     app.state.startup = startup(ctx)
+    app.state.startup["queued_runs"] = ctx.worker.recover_queue()
     log.info("InsightPilot API ready: %s", app.state.startup)
     yield
     # graceful shutdown: stop accepting work, flag active run to stop at its next safe checkpoint

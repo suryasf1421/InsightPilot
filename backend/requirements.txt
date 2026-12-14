@@ -5,6 +5,8 @@ python-multipart==0.0.34
 pydantic==2.14.4
 pydantic-settings==2.16.4
 google-genai==3.9.0
+# Allow the Gemini SDK to initialise when a SOCKS proxy is configured.
+socksio==1.0.0
 redis==5.2.1
 langchain-core==1.9.4
 langgraph==1.3.2

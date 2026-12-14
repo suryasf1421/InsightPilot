@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 
-NUM_RE = re.compile(r"(?<![\w.])[-+]?\$?\d[\d,]*(?:\.\d+)?\s?[MK%]?(?![\w])")
+NUM_RE = re.compile(r"(?<![\w.])(?:[-+−]\$?|\$[-+−]?)?\d[\d,]*(?:\.\d+)?\s?[MK%]?(?![\w])")
 SKIP_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{4}-Q\d\b|\bQ\d\b|\b\d{4}-\d{2}\b|\bv\d+(\.\d+)?\b|\bP\d\b|\b[SCD]\d+\b")
 
 
@@ -22,7 +22,7 @@ def md_text(s: str) -> str:
 
 
 def parse_number(tok: str) -> Decimal | None:
-    t = tok.strip().replace("$", "").replace(",", "").replace(" ", "")
+    t = tok.strip().replace("−", "-").replace("$", "").replace(",", "").replace(" ", "")
     mult = Decimal(1)
     if t.endswith("M"):
         mult, t = Decimal(1_000_000), t[:-1]
@@ -77,31 +77,55 @@ def operand_in_evidence(op: Decimal, pool: list[Decimal]) -> bool:
     return False
 
 
+def render_cell(ref: str, row: int, column: str, evidence: dict) -> str | None:
+    """Resolve a model-selected cell. The model never supplies the displayed label or value."""
+    ev = evidence.get(ref)
+    if not ev or ev["tool"] not in ("run_sql_readonly", "pandas_query"):
+        return None
+    payload = ev["payload"]
+    columns, rows = payload["columns"], payload["rows"]
+    if not 0 <= row < min(len(rows), 30) or columns.count(column) != 1:
+        return None
+    values = rows[row]
+    if len(values) != len(columns):
+        return None
+    value = values[columns.index(column)]
+    if isinstance(value, bool) or not isinstance(value, (float, int)) or not Decimal(str(value)).is_finite():
+        return None
+    # Include row identity even for tables with numeric-only keys.
+    keys = [f"{md_escape_cell(k)} = {md_escape_cell(v)}" for k, v in zip(columns, values) if isinstance(v, str)]
+    label = ", ".join([f"row {row + 1}", *keys])
+    return f"{md_escape_cell(column)} = {value} ({label})."
+
+
+def _scoped_numbers(text: str, ev: dict) -> list[Decimal]:
+    """Restrict legacy prose to dimensions explicitly named in the sentence."""
+    p = ev["payload"]
+    rows = p.get("rows", [])
+    if not rows:
+        return evidence_numbers(ev)
+    for i in range(len(p.get("columns", []))):
+        labels = {row[i] for row in rows if isinstance(row[i], str) and row[i].strip() and not row[i].isnumeric()}
+        mentioned = {v for v in labels if re.search(r"(?<!\w)" + re.escape(v) + r"(?!\w)", text, re.I)}
+        if mentioned:
+            rows = [r for r in rows if r[i] in mentioned]
+    return evidence_numbers({**ev, "payload": {**p, "rows": rows}})
+
+
 def verify_sentence(text: str, refs: list[str], evidence_by_ref: dict[str, dict]) -> tuple[bool, str]:
-    """Every number in the sentence must match a value in the referenced evidence within ±0.5% (zero exact)."""
+    """Match signed values, allowing only explicit display rounding."""
     if not refs or any(r not in evidence_by_ref for r in refs):
         return False, "unknown evidence ref"
-    pool: list[Decimal] = []
-    for r in refs:
-        pool += evidence_numbers(evidence_by_ref[r])
-    cleaned = SKIP_RE.sub(" ", text)
-    for tok in NUM_RE.findall(cleaned):
+    pool = [v for r in refs for v in _scoped_numbers(text, evidence_by_ref[r]) if v.is_finite()]
+    for tok in NUM_RE.findall(SKIP_RE.sub(" ", text)):
         n = parse_number(tok)
         if n is None:
-            continue
-        absn = abs(n)
-        ok = False
-        for v in pool:
-            av = abs(v)
-            if absn == 0 and av == 0:
-                ok = True
-            elif av != 0 and abs(absn - av) / av <= Decimal("0.005"):
-                ok = True
-            elif tok.strip().endswith("M") and av != 0 and abs(absn - av) <= Decimal("5000"):
-                ok = True  # $4.12M display rounding
-            if ok:
-                break
-        if not ok:
+            return False, "invalid number"
+        unit = tok.strip()[-1]
+        scale = {"M": 1000000, "K": 1000}.get(unit, 1)
+        digits = len(tok.split(".")[1].rstrip(" MK%")) if "." in tok else 0
+        tolerance = Decimal(scale).scaleb(-digits) / 2 if scale > 1 or digits or unit == "%" else Decimal(0)
+        if not any(v == n or (v * n > 0 and abs(n - v) <= tolerance) for v in pool):
             return False, f"number {tok.strip()} not found in evidence {refs}"
     return True, ""
 
