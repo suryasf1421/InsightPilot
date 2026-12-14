@@ -61,10 +61,10 @@ def step_row(t: dict, running_last: bool) -> str:
     return f'<div class="ip-step">{inner}</div>'
 
 
-@st.fragment(run_every=2 if first["status"] in ("Running", "Queued") else None)
+@st.fragment(run_every=2 if first["status"] in ("Running", "Queued", "Stopping") else None)
 def live() -> None:
     d = safe_get(f"/runs/{run_id}") or first
-    running = d["status"] in ("Running", "Queued")
+    running = d["status"] in ("Running", "Queued", "Stopping")
     h1, h2 = st.columns([5, 1.6], vertical_alignment="top")
     with h1:
         md(f'<div style="display:flex;align-items:center;gap:1rem"><span class="ip-title ip-mono">{esc(d["display_id"])}</span>{badge(d["status"])}</div>')
@@ -97,7 +97,7 @@ def live() -> None:
     budget = lim.get("token_budget") or use.get("budget") or 60000
     tokens = (use.get("total_accounted") or 0) + (use.get("reserved_tokens") or 0)
     el = d.get("elapsed_ms") or 0
-    if running and d.get("started_at"):
+    if d["status"] == "Running" and d.get("started_at"):
         el = (now_utc() - datetime.fromisoformat(d["started_at"].replace("Z", "+00:00"))).total_seconds() * 1000
     timeout = lim.get("timeout_s", 600)
     m1, m2, m3 = st.columns(3, gap="large")

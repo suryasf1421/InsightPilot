@@ -9,7 +9,7 @@ topbar([("Runs", None)])
 ss = st.session_state
 ss.setdefault("runs_page", 0)
 PAGE = 6
-FILTERS = {"All": None, "Running": "running", "Awaiting approval": "awaiting_approval", "Completed": "completed", "Stopped": "stopped"}
+FILTERS = {"All": None, "Queued": "queued", "Running": "running", "Awaiting approval": "awaiting_approval", "Completed": "completed", "Stopped": "stopped"}
 
 counts = (safe_get("/runs", {}, limit=1) or {}).get("counts", {})
 h1, h2 = st.columns([4, 1], vertical_alignment="top")
@@ -38,7 +38,7 @@ def table() -> None:
         obj = r["objective"]
         short = obj if len(obj) <= 52 else obj[:50] + "…"
         action = ""
-        if r["status"] == "Awaiting approval":
+        if r.get("review_available"):
             action = f'<a href="./review?run={r["run_id"]}" target="_self" class="ip-link">Review</a>'
         elif r.get("report_available") or r["status"] == "Completed":
             action = f'<a href="./report?run={r["run_id"]}" target="_self" class="ip-link">Report</a>'

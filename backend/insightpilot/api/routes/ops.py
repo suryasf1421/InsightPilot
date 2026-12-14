@@ -61,7 +61,7 @@ async def health(request: Request, deep: bool = False):
             "cache": ctx.embeddings.cache.status() if ctx.embeddings.cache is not None else {"backend": "off"},
             "langsmith": {"status": ctx.tracer.status, "project": s.LANGSMITH_PROJECT, "error": ctx.tracer.last_error},
             "worker_busy": ctx.worker.busy, "current_run": ctx.worker.current, "eval_running": ctx.eval_lock.locked(),
-            "index_job_running": ctx.indexer.busy, "pending_approvals": ctx.approvals.list_pending(0, 100)["total"]}
+            "index_job_running": ctx.indexer.busy, "pending_approvals": ctx.approvals.pending_count()}
 
 
 @router.get("/config")

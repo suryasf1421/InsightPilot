@@ -9,7 +9,9 @@ InsightPilot is a local AI workbench for one person, with two features:
    read-only SQL and pandas calculations over a sales database, retries queries that fail, and checks every number it
    reports. It then drafts a Markdown report. The report is saved only after you approve it.
 
-Everything runs on your own machine. The backend and the UI listen only on `127.0.0.1`.
+The backend and UI run locally on `127.0.0.1`. In live mode, Gemini receives prompts, indexed document
+text for embedding, retrieved passages, dataset schemas and selected tool results. An upload alone
+creates a local snapshot and schema summary. Start a live analysis only with data you can send to Gemini.
 
 | Part | Technology | Address |
 |---|---|---|
@@ -94,6 +96,7 @@ Open `backend/.env` and set:
 | `GEMINI_API_KEY` | Your Gemini API key (used for both answers and embeddings). |
 | `APPROVAL_HMAC_KEY` | The 64-character hex string printed by the command above. The backend won't start without it. It signs approved reports. |
 | `GEMINI_MODEL` | Optional. Default is `gemini-3.5-flash-lite`; change it if your account uses another model. |
+| `HYBRID_SEARCH` | Optional. Set `true` to combine SQLite FTS5 BM25 with vector search. Default is `false`. |
 | `REDIS_URL` | Optional. Leave it empty to use the in-memory cache. |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY` | Optional cloud tracing. Local trace files are always written. |
 
@@ -162,13 +165,35 @@ Start the frontend the same way as above. Offline mode writes to `state_offline/
 
 ---
 
+## Behaviour and recovery
+
+- Use one API process per data directory. Analysis requests are persisted as queued runs and executed
+  in submission order by one worker. You can cancel a queued run. After API restart, queued runs are
+  picked up automatically and interrupted runs still require explicit resume. Evaluation remains exclusive.
+- When retrying a timed-out API request, reuse its request ID with the same payload. A changed payload
+  with that ID returns a conflict. The New analysis page keeps the ID across retries.
+- Upload one SQLite file or up to ten CSV/XLSX files totalling 50 MB. Tabular imports use temporary
+  disk space for type inference. Each sheet or CSV supports up to 500,000 data rows.
+  The bundled sales recipe applies only to the bundled dataset. The offline upload demo supports
+  simple row counts and unfiltered numeric aggregates on one table. Use live mode for open-ended analysis.
+- Live numeric SQL and pandas findings use the selected result cell, with its metric and row identity.
+  Review the query and supporting numbers before approving. A calculation can still use an incorrect
+  business definition or filter.
+- The first incremental re-index after this upgrade refreshes the splitter fingerprint. Subsequent
+  unchanged builds reuse the active generation. Concurrent edits trigger up to two staging retries.
+- Optional hybrid retrieval reranks candidates with reciprocal rank fusion. The score threshold
+  still applies to cosine similarity. Test with your own questions before changing the default.
+
+Run regression tests in `backend/` with `python -m unittest discover -s tests -v` (no API key required,
+SQLite FTS5 required for the hybrid test). The full evaluation below also works with `HYBRID_SEARCH=true`.
+
 ## Screens
 
 | Screen | What it does |
 |---|---|
 | Ask | Chat over the documents, with `[1]`-style citations, a sources panel, highlighted quotes and filters (type, product, version, top-k). |
 | Knowledge base | Upload or remove documents, edit their metadata, re-index changes, or rebuild the whole index. |
-| New analysis | Set an objective, pick a dataset (bundled `sales.db` or your own CSV/SQLite upload, opened read-only), and set the budget and step limits. |
+| New analysis | Set an objective, pick a dataset (bundled `sales.db` or your own CSV/XLSX/SQLite upload, opened read-only), and set the budget and step limits. |
 | Runs / Run | Watch the agent step by step, see the exact SQL it ran, and stop or resume it. |
 | Approvals | Preview the exact report and what will be written, then approve and save, or reject. |
 | Report | Read, copy or download an approved report. |

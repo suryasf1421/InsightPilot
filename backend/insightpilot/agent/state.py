@@ -10,6 +10,7 @@ class RunState(TypedDict, total=False):
     objective: str
     dataset_id: str
     dataset_hash: str
+    profile: str
     index_generation: int | None
     limits: dict
     schema_summary: dict

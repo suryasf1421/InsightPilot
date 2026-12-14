@@ -98,11 +98,12 @@ def inspect_schema(ctx: ToolContext, table: str | None, sample_count: int) -> di
             raise SqlGuardError("unknown_table", f"no such table: {table}")
         out = []
         for t in ([table] if table else tables):
-            cols = [{"name": c[1], "type": c[2]} for c in con.execute(f'PRAGMA table_info("{t}")')]
-            n = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+            name = t.replace('"', '""')
+            cols = [{"name": c[1], "type": c[2]} for c in con.execute(f'PRAGMA table_info("{name}")')]
+            n = con.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
             samples = []
             if sample_count:
-                cur = con.execute(f'SELECT * FROM "{t}" ORDER BY rowid LIMIT ?', (sample_count,))
+                cur = con.execute(f'SELECT * FROM "{name}" LIMIT ?', (sample_count,))
                 samples = [[(v[:500] if isinstance(v, str) else _jsonable(v)) for v in r] for r in cur.fetchall()]
             notes_flag = None
             out.append({"table": t, "columns": cols, "row_count": n, "samples": samples, "flag": notes_flag})

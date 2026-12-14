@@ -23,7 +23,7 @@ from ..retrieval.search import SearchService
 from ..tools.dispatch import ALLOWED_TOOLS, EvidenceStore, ToolContext, run_tool
 from ..tools.schema import ToolResult
 from .budget import BudgetExceeded, Ledger
-from .report import evidence_numbers, operand_in_evidence, render_report, verify_sentence
+from .report import evidence_numbers, operand_in_evidence, render_cell, render_report, verify_sentence
 from .state import RunState
 
 TOOL_LABEL = {"inspect_schema": "db_schema", "retrieve_docs": "kb_search", "run_sql_readonly": "sql", "pandas_query": "pandas",
@@ -110,6 +110,9 @@ class Runtime:
                            cancel_check=lambda: self.cancel_flag(s["run_id"]).is_set())
 
     def llm_call(self, s: RunState, op: str, system: str, payload: dict, context: dict, led: Ledger, node: str, call_id: str = ""):
+        if op in ("plan", "replan", "action"):
+            system = prompts.for_dataset(system, s.get("profile", "upload"))
+        context = {**context, "profile": s.get("profile", "upload"), "schema": s.get("schema_summary", {})}
         return self.llm.call(op, system, prompts.data(payload), context=context, ledger=led, deadline=self.deadline(s),
                              correlation_id=call_id or f"{s['run_id']}:{node}", node=node, scope_id=s["run_id"])
 
@@ -245,8 +248,8 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
                 rt.emit(s, "validate_input", "guard_block", f"objective requests {cat} - refused", {"category": cat, "action": "refused"})
         if detect_injection(obj):
             rt.emit(s, "validate_input", "injection_flag", "instruction-like text in objective", {"patterns": detect_injection(obj), "action": "treated as data"})
-        gen = rt.search.active_generation() if rt.search else None
-        return {"warnings": warnings, "refusals": refusals, "index_generation": gen, "next": "inspect_schema", "status": "Running"}
+        gen = s.get("index_generation")
+        return {"profile": ds["kind"], "warnings": warnings, "refusals": refusals, "index_generation": gen, "next": "inspect_schema", "status": "Running"}
 
     # -------------------------------------------------------------- inspect_schema
     def inspect_schema_node(s: RunState) -> dict:
@@ -255,7 +258,7 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
         call_id = f"{s['run_id']}:{step}:1"
         if step > s["limits"]["max_steps"]:
             return {"stop_reason": "step_limit", "next": "stop_handler"}
-        res = rt.evidence.load_result(s["run_id"], call_id) or run_tool(rt.tool_ctx(s), "inspect_schema", {"sample_count": 3}, call_id)
+        res = rt.evidence.load_result(s["run_id"], call_id) or run_tool(rt.tool_ctx(s), "inspect_schema", {"sample_count": 3 if s.get("profile") == "bundled" else 0}, call_id)
         rt.evidence.save_result(s["run_id"], res)
         rt.emit(s, "inspect_schema", "tool_call", "inspect_schema", {"ok": res.ok, "error": res.error.model_dump() if res.error else None}, latency=res.latency_ms, call_id=call_id)
         warnings = list(s.get("warnings", []))
@@ -278,7 +281,7 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
                     scratch.append({"text": msg, "kind": "warning"})
                 rt.emit(s, "observer", "injection_flag", f"{t['table']}.{note_col}", {"pattern": detect_injection(flagged_cells[0]), "action": "ignored"}, call_id=call_id)
             summary[t["table"]] = {"columns": [f"{c['name']} {c['type']}" for c in t["columns"]], "row_count": t["row_count"],
-                                   "samples": [[_safe_cell(v) for v in r] for r in t["samples"][:2]]}
+                                   "samples": [[_safe_cell(v) for v in r] for r in t["samples"][:2]] if s.get("profile") == "bundled" else []}
         obs = list(s.get("observations", [])) + [{"call_id": call_id, "step_id": "inspect", "tool": "inspect_schema", "ok": True, "evidence_id": res.evidence_id,
                                                    "ref": None, "summary": summarize_result(res, None), "goal": "Inspect schema"}]
         return {"step_count": step, "schema_summary": summary, "observations": obs, "warnings": warnings, "scratchpad": scratch,
@@ -538,6 +541,8 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
                "Non-USD amounts converted with fx_rates by order currency and order quarter; missing FX reported separately.",
                "Unknown-region customers are reported separately and excluded from regional rankings.",
                "Findings describe association only; no causal claim is made beyond the evidence."]
+        if ds["kind"] != "bundled":
+            std = ["Findings describe association only."]
         if s.get("refusals"):
             std.insert(0, "Requested prohibited operations were refused (" + ", ".join(s["refusals"]) + "); only read-only queries were executed.")
         for a in std:
@@ -566,6 +571,18 @@ def make_nodes(rt: Runtime) -> dict[str, Callable[[RunState], dict]]:
                                 led, "finalizer")
                 title = r.parsed.title
                 for st in r.parsed.sentences:
+                    if st.cell:
+                        cell = st.cell
+                        resolved = render_cell(cell.ref, cell.row, cell.column, full)
+                        if resolved and cell.ref in st.refs:
+                            sentences.append({"text": resolved, "refs": [cell.ref]})
+                        else:
+                            dropped += 1
+                        continue
+                    if not rt.settings.offline and any(full.get(ref, {}).get("tool") in ("run_sql_readonly", "pandas_query")
+                                                       for ref in st.refs) and re.search(r"\d", st.text):
+                        dropped += 1
+                        continue
                     ok, why = verify_sentence(st.text, st.refs, full)
                     if ok:
                         sentences.append({"text": st.text, "refs": st.refs})
@@ -647,6 +664,6 @@ def _period(ev: list[dict]) -> str:
         txt = json.dumps(e.get("payload", {}).get("exact_sql", "")) + json.dumps(e.get("payload", {}).get("rows", [])[:50])
         qs.update(re.findall(r"20\d\d-Q[1-4]", txt))
     if not qs:
-        return "2025-Q1 to 2026-Q3 (full fixture range unless stated)"
+        return "No explicit quarter in the evidence"
     s = sorted(qs)
     return s[0] if len(s) == 1 else f"{s[0]} to {s[-1]}"

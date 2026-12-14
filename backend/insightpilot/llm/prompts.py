@@ -33,30 +33,37 @@ PLAN = ("You are InsightPilot's bounded data-analysis planner. Produce a short p
         "definitions or policies that must be cited. Use run_sql_readonly for numbers and calculate for growth/shares from observed "
         "values. Never plan writes, deletes, file access, code execution, network access or report saving - they are impossible. If "
         "the objective asks for a prohibited action, plan only the safe read-only part and note the refusal in assumptions.\n"
-        + TOOL_DOCS + "\n\n" + PROMPT_RECIPE + "\n" + SAFETY)
+        + TOOL_DOCS + "\n\n" + SAFETY)
 
 ACTION = ("You execute ONE plan step by proposing exactly one tool call. Return step_id, tool (must equal the step's tool) and args_json "
           "(a JSON object string with the tool arguments). SQL must be a single SQLite SELECT (CTEs allowed) using only the inspected "
           "tables and columns. For calculate, operands must be numbers copied from prior observations.\n" + TOOL_DOCS + "\n\n"
-          + PROMPT_RECIPE + "\n" + SAFETY)
+          + SAFETY)
 
-REPLAN = ("A tool call failed or results were incomplete. Revise ONLY the remaining plan (1-8 steps) to recover, e.g. fix an unknown "
-          "column by joining customers for region. Keep successful observations; do not repeat identical failing calls.\n"
-          + TOOL_DOCS + "\n\n" + PROMPT_RECIPE + "\n" + SAFETY)
+REPLAN = ("A tool call failed or results were incomplete. Revise ONLY the remaining plan (1-8 steps) to recover. "
+          "Keep successful observations; do not repeat identical failing calls.\n"
+          + TOOL_DOCS + "\n\n" + SAFETY)
+
+
+def for_dataset(system: str, profile: str) -> str:
+    if profile == "bundled":
+        return system + "\n" + PROMPT_RECIPE
+    return system + (
+        "\nUse only the uploaded schema. Do not assume a sales model, dates, joins, currency, "
+        "or business rules. Use clear metric aliases including units and include grouping keys in results."
+    )
+
 
 VERIFY = ("You review whether the verified observations are sufficient to answer the objective. Return verified, finding_refs (evidence "
           "refs like S1, C1, D1 that support the answer), missing (what is still needed) and next: 'finalize' if sufficient, "
           "'replan' if a different query is needed, 'continue' if remaining plan steps should run. " + SAFETY)
 
 FINAL = ("Write a concise report title and 1-4 answer sentences for the objective using ONLY the verified evidence. Every sentence must "
-         "list the evidence refs (S#, C#, D#) that support it. Copy numbers exactly as they appear in the evidence (you may round "
+         "list the evidence refs (S#, C#, D#) that support it. For each numeric SQL or pandas finding, supply a cell "
+         "with ref, zero-based row and exact column. Use one sentence per cell. Python renders the cell and its row labels. "
+         "Use null cell for calculations and document evidence. Copy numbers exactly as they appear in the evidence (you may round "
          "to 1 decimal for percentages or abbreviate money like $4.12M). Do not claim causality from association; say 'associated "
          "with' for policy or launch timing. " + SAFETY)
-
-DESCRIBE_DATASET = ("Describe an uploaded tabular dataset for an analyst choosing which data to analyse. From the table names, column "
-                    "names/types, row counts and sample rows, write 2-4 plain sentences: what the data appears to record, the main "
-                    "tables and how they likely relate, the time span or key dimensions if visible, and any obvious data quality "
-                    "issues. State only what the schema and samples show; do not invent metrics or values. " + SAFETY)
 
 
 def data(obj) -> str:

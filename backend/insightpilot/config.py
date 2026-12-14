@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     EMBEDDING_DIM: int = Field(768, ge=8, le=3072)
     EMBEDDING_BATCH_SIZE: int = Field(16, ge=1, le=16)
 
+    HYBRID_SEARCH: bool = False
     TOP_K: int = Field(5, ge=1, le=20)
     # Cache for query embeddings and repeated Ask answers. Empty -> in-process memory cache.
     REDIS_URL: str = ""
@@ -151,6 +152,7 @@ class Settings(BaseSettings):
             "embedding_batch_size": self.EMBEDDING_BATCH_SIZE,
             "chroma_dir": _display(self.chroma_dir, self.root),
             "top_k": self.TOP_K,
+            "hybrid_search": self.HYBRID_SEARCH,
             "min_score": self.MIN_SCORE,
             "cache": "redis" if self.REDIS_URL.strip() else "memory",
             "answer_cache_ttl_seconds": self.ANSWER_CACHE_TTL_SECONDS,

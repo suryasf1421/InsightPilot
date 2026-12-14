@@ -63,6 +63,18 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE datasets ADD COLUMN description TEXT;
     """,
+    # v3: run history and approval pagination
+    """
+    CREATE INDEX ix_runs_created ON runs(created_at DESC, run_id DESC);
+    CREATE INDEX ix_runs_status_updated ON runs(status, updated_at DESC, run_id DESC);
+    ALTER TABLE documents ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
+    """,
+    # v4: durable queue and request replay
+    """
+    ALTER TABLE runs ADD COLUMN request_hash TEXT;
+    ALTER TABLE runs ADD COLUMN started_at TEXT;
+    UPDATE runs SET started_at=created_at WHERE status!='Queued';
+    """,
 ]
 
 

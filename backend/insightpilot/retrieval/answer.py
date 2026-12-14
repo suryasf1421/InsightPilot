@@ -100,7 +100,7 @@ class AskService:
     _tl: threading.local = field(default_factory=threading.local, repr=False, compare=False)
 
     def _answer_key(self, standalone: str, filters: dict | None, k: int, gen: int | None) -> str:
-        raw = json.dumps({"q": _norm_q(standalone), "f": self.search.canonical_filters(filters), "k": k, "gen": gen,
+        raw = json.dumps({"q": _norm_q(standalone), "f": self.search.canonical_filters(filters), "k": k, "gen": gen, "hybrid": self.search.hybrid,
                           "model": self.model_id or getattr(getattr(self.llm, "provider", None), "model", ""),
                           "emb": self.search.embeddings.fingerprint(), "min": self.min_score}, sort_keys=True)
         return hashlib.sha256(raw.encode()).hexdigest()
@@ -188,9 +188,12 @@ class AskService:
                         raise
                     warnings.append(f"Follow-up rewrite failed ({e.code}); used the original question.")
                 timings["rewrite_ms"] = int((time.monotonic() - tr) * 1000)
+            generation = self.search.active_generation()
+            if generation is None:
+                raise AskError("INDEX_EMPTY", "The knowledge base has no active index. Open Knowledge base and run Re-index changes.", 409)
             ckey = None
             if self.cache is not None:
-                ckey = self._answer_key(standalone, filters, k, self.search.active_generation())
+                ckey = self._answer_key(standalone, filters, k, generation)
                 tc = time.monotonic()
                 cached = self.cache.get_json("answer", ckey)
                 timings["cache_ms"] = int((time.monotonic() - tc) * 1000)
@@ -206,7 +209,7 @@ class AskService:
             emb_before = self.search.embeddings.stats.tokens + self.search.embeddings.stats.estimated_tokens
             te = time.monotonic()
             try:
-                hits, info = self.search.search(standalone, filters, k)
+                hits, info = self.search.search(standalone, filters, k, generation=generation)
             except IndexUnavailable as e:
                 raise AskError("INDEX_MISSING", f"{e}. Open Knowledge base and run Re-index changes.", 409) from e
             emb_ms = int((time.monotonic() - te) * 1000)
@@ -216,7 +219,7 @@ class AskService:
             usage["embedding_input_tokens"] = self.search.embeddings.stats.tokens + self.search.embeddings.stats.estimated_tokens - emb_before
             self.events.emit(scope, "retrieve", "embedding_call", "RETRIEVAL_QUERY", {"model": self.search.embeddings.model}, latency_ms=emb_ms,
                              usage={"embedding_input_tokens": usage["embedding_input_tokens"]}, request_id=request_id)
-            top = hits[0].score if hits else None
+            top = max((h.score for h in hits), default=None)
             self.events.emit(scope, "retrieve", "retrieval", f"{len(hits)} chunks, top {top}",
                              {"generation": info.get("generation"), "ids": [h.chunk_id for h in hits], "scores": [h.score for h in hits]}, request_id=request_id)
             if info.get("generation") is None:

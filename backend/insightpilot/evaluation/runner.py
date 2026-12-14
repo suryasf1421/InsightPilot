@@ -103,6 +103,7 @@ class EvalRunner:
         (tmp / "data").mkdir()
         shutil.copy2(src / "data" / "sales.db", tmp / "data" / "sales.db")
         env = dict(DATA_ROOT=str(tmp), APPROVAL_HMAC_KEY=main.APPROVAL_HMAC_KEY, MIN_SCORE=main.MIN_SCORE, TOP_K=main.TOP_K,
+                   HYBRID_SEARCH=main.HYBRID_SEARCH,
                    LANGSMITH_TRACING=main.LANGSMITH_TRACING, LANGSMITH_API_KEY=main.LANGSMITH_API_KEY, LANGSMITH_PROJECT=main.LANGSMITH_PROJECT)
         if mode == "offline":
             env.update(APP_ENV="test", LLM_BACKEND="fake")
@@ -170,7 +171,7 @@ class EvalRunner:
                            "corpus_manifest_sha256": hashlib.sha256((root / "corpus" / "manifest.json").read_bytes()).hexdigest(),
                            "index_fingerprint": ictx.embeddings.fingerprint(), "model": f"{ictx.llm.provider.name}:{ictx.llm.provider.model}",
                            "embedding_model": ictx.embeddings.model, "embedding_dim": ictx.embeddings.dim, "threshold": ictx.ask.min_score,
-                           "top_k": ictx.settings.TOP_K, "packages": _versions()}
+                           "top_k": ictx.settings.TOP_K, "hybrid_search": ictx.settings.HYBRID_SEARCH, "packages": _versions()}
             stats = ictx.llm.stats
             calls = max(1, stats["first_pass_ok"] + stats["repaired_ok"] + stats["schema_failed"])
             summary = {

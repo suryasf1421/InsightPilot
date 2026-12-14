@@ -114,12 +114,12 @@ def build_context(settings: Settings | None = None, providers=None) -> AppContex
     cache = Cache(s.REDIS_URL.strip(), prefix=f"insightpilot:{'offline' if s.offline else 'live'}", answer_ttl=s.ANSWER_CACHE_TTL_SECONDS)
     embeddings = EmbeddingService(emb, db, sem, batch_size=s.EMBEDDING_BATCH_SIZE, cache=cache)
     store = VectorStore(s.chroma_dir)
-    search = SearchService(db, store, embeddings)
+    search = SearchService(db, store, embeddings, hybrid=s.HYBRID_SEARCH)
     registry = Registry(db, s.root)
     indexer = Indexer(db, s.root, store, embeddings, events)
     ask = AskService(db, search, llm, events, min_score=s.MIN_SCORE, swap_lock=indexer.swap_lock,
                      cache=cache if s.ANSWER_CACHE_TTL_SECONDS > 0 else None)
-    datasets = DatasetService(db, s.root, s.state_dir, llm=llm, events=events)
+    datasets = DatasetService(db, s.root, s.state_dir)
     approvals = ApprovalService(db, events, s.reports_dir, hmac_key)
     rt = Runtime(settings=s, db=db, llm=llm, search=search, datasets=datasets, events=events, evidence=EvidenceStore(s.state_dir / "evidence"),
                  approvals=approvals)

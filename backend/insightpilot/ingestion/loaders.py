@@ -123,7 +123,7 @@ def load_text(path: Path) -> list[Section]:
     text = normalize(path.read_text(encoding="utf-8"))
     lines = text.split("\n")
     sections: list[Section] = []
-    current: str | None = lines[0] if lines and len(lines[0]) <= 80 else None
+    current: str | None = lines[0] if len(lines) > 1 and len(lines[0]) <= 80 else None
     start = 1 if current else 0
     buf: list[str] = []
     for ln in lines[start:]:
